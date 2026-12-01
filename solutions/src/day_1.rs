@@ -43,3 +43,23 @@ impl DaySolution for DayOneSolution {
         Some(sorted_ids.iter().take(3).product::<u64>())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use utils::require_test_input;
+
+    #[test]
+    fn solves_part_one() {
+        let result = DayOneSolution.solve_part_one(require_test_input(1));
+        assert_eq!(result.is_some(), true);
+        assert_eq!(result.unwrap(), 186276);
+    }
+
+    #[test]
+    fn solves_part_two() {
+        let result = DayOneSolution.solve_part_two(require_test_input(1));
+        assert_eq!(result.is_some(), true);
+        assert_eq!(result.unwrap(), 193050);
+    }
+}

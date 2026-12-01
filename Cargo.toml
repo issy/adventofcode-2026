@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
 members = [
-    "utils",
     "cli",
-    "solutions"
+    "solutions",
+    "utils"
 ]
 
 [workspace.package]
