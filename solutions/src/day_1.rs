@@ -1,5 +1,5 @@
-use std::collections::HashMap;
 use crate::DaySolution;
+use std::collections::HashMap;
 
 pub struct DayOneSolution;
 
@@ -19,23 +19,27 @@ impl DayOneSolution {
         });
         id_counts
     }
+
+    // Ascending order by default
+    fn sorted_ids(&self, id_counts: HashMap<u64, u64>) -> Vec<u64> {
+        let mut entries = id_counts.into_iter().collect::<Vec<_>>();
+        entries.sort_by(|(_, a), (_, b)| a.cmp(b));
+        entries.into_iter().map(|(key, _)| key).collect()
+    }
 }
 
 impl DaySolution for DayOneSolution {
     fn solve_part_one(&self, input: String) -> Option<u64> {
         let ids = self.parse_lines(input);
         let id_counts = self.count_ids(ids);
-        let mut entries = id_counts.into_iter().collect::<Vec<_>>();
-        entries.sort_by(|(_, a), (_, b)| a.cmp(b));
-        entries.reverse();
-        Some(entries.iter().take(3).map(|(key, _)| key).product::<u64>())
+        let sorted_ids = self.sorted_ids(id_counts);
+        Some(sorted_ids.iter().rev().take(3).product::<u64>())
     }
 
     fn solve_part_two(&self, input: String) -> Option<u64> {
         let ids = self.parse_lines(input);
         let id_counts = self.count_ids(ids);
-        let mut entries = id_counts.into_iter().collect::<Vec<_>>();
-        entries.sort_by(|(_, a), (_, b)| a.cmp(b));
-        Some(entries.iter().take(3).map(|(key, _)| key).product::<u64>())
+        let sorted_ids = self.sorted_ids(id_counts);
+        Some(sorted_ids.iter().take(3).product::<u64>())
     }
 }
