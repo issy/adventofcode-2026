@@ -13,16 +13,16 @@ impl DayOneSolution {
     }
 
     fn count_ids(&self, ids: Vec<u64>) -> HashMap<u64, u64> {
-        let mut id_counts = HashMap::<u64, u64>::new();
-        for id in ids {
-            *id_counts.entry(id).or_insert(0) += 1;
-        }
-        id_counts
+        ids.into_iter().fold(HashMap::new(), |mut counts, id| {
+            *counts.entry(id).or_insert(0) += 1;
+            counts
+        })
     }
 
     // Ascending order by default
     fn sorted_ids(&self, id_counts: HashMap<u64, u64>) -> Vec<u64> {
-        id_counts.into_iter()
+        id_counts
+            .into_iter()
             .collect::<Vec<_>>()
             .tap_mut(|f| {
                 f.sort_by(|(_, a), (_, b)| a.cmp(b));
