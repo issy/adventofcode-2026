@@ -1,5 +1,16 @@
 use clap::{Parser, Subcommand};
-use solutions::{solve_day_part, DayPart};
+use solutions::{DayPart, get_solver_for_part};
+use std::hint::black_box;
+use std::time::Instant;
+
+fn validate_day_part_args(day_number: u8, part_number: u8) {
+    if !(0..=12).contains(&day_number) {
+        panic!("Invalid day number {}", day_number)
+    }
+    if DayPart::from(part_number).is_none() {
+        panic!("Invalid part number {}", part_number)
+    }
+}
 
 #[derive(Debug, Parser)]
 struct SolveArgs {
@@ -9,24 +20,34 @@ struct SolveArgs {
 
 impl SolveArgs {
     fn validate(&self) {
-        if !(0..=12).contains(&self.day) {
-            panic!("Invalid day number {}", self.day)
-        }
-        if DayPart::from(self.part).is_none() {
-            panic!("Invalid part number {}", self.part)
-        }
+        validate_day_part_args(self.day, self.part);
+    }
+}
+
+#[derive(Debug, Parser)]
+struct BenchmarkArgs {
+    day: u8,
+    part: u8,
+    #[arg(alias = "n", default_value = "1000")]
+    iterations: u64,
+}
+
+impl BenchmarkArgs {
+    fn validate(&self) {
+        validate_day_part_args(self.day, self.part);
     }
 }
 
 #[derive(Debug, Subcommand)]
 enum AocCommand {
-    Solve(SolveArgs)
+    Solve(SolveArgs),
+    Benchmark(BenchmarkArgs),
 }
 
 #[derive(Debug, Parser)]
 struct Cli {
     #[command(subcommand)]
-    command: AocCommand
+    command: AocCommand,
 }
 
 fn main() {
@@ -35,8 +56,27 @@ fn main() {
     match command {
         AocCommand::Solve(solve_args) => {
             solve_args.validate();
-            let result = solve_day_part(solve_args.day, DayPart::from(solve_args.part).unwrap());
-            println!("Result: {}", result.map(|a| a.to_string()).unwrap_or("No result".to_string()));
+            let solver = get_solver_for_part(solve_args.day, DayPart::from(solve_args.part).unwrap());
+            let result = solver();
+            println!("Result: {}", result);
+        }
+        AocCommand::Benchmark(benchmark_args) => {
+            benchmark_args.validate();
+            let solver = get_solver_for_part(
+                benchmark_args.day,
+                DayPart::from(benchmark_args.part).unwrap(),
+            );
+            let start = Instant::now();
+
+            for _ in 0..benchmark_args.iterations {
+                black_box(solver());
+            }
+            let elapsed = start.elapsed();
+            let average_time_per_iteration = elapsed / benchmark_args.iterations as u32;
+
+            println!("Iterations: {}", benchmark_args.iterations);
+            println!("Average:    {:?}", average_time_per_iteration);
+            println!("Total:      {:?}", elapsed);
         }
     }
 }
