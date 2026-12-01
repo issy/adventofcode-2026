@@ -10,10 +10,10 @@ struct SolveArgs {
 impl SolveArgs {
     fn validate(&self) {
         if !(0..=12).contains(&self.day) {
-            panic!("Invalid day number")
+            panic!("Invalid day number {}", self.day)
         }
-        if self.part != 1 || self.part != 2 {
-            panic!("Invalid part number")
+        if self.part != 1 && self.part != 2 {
+            panic!("Invalid part number {}", self.part)
         }
     }
 }
@@ -26,13 +26,11 @@ enum AocCommand {
 #[derive(Debug, Parser)]
 struct Cli {
     #[command(subcommand)]
-    command: Option<AocCommand>
+    command: AocCommand
 }
 
 fn main() {
-    let Some(command) = Cli::parse().command else {
-        return;
-    };
+    let command = Cli::parse().command;
 
     match command {
         AocCommand::Solve(solve_args) => {
