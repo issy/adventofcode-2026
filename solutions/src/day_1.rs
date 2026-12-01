@@ -34,18 +34,18 @@ impl DayOneSolution {
 }
 
 impl DaySolution for DayOneSolution {
-    fn solve_part_one(&self, input: String) -> Option<u64> {
+    fn solve_part_one(&self, input: String) -> u64 {
         let ids = self.parse_lines(input);
         let id_counts = self.count_ids(ids);
         let sorted_ids = self.sorted_ids(id_counts);
-        Some(sorted_ids.iter().rev().take(3).product::<u64>())
+        sorted_ids.iter().rev().take(3).product::<u64>()
     }
 
-    fn solve_part_two(&self, input: String) -> Option<u64> {
+    fn solve_part_two(&self, input: String) -> u64 {
         let ids = self.parse_lines(input);
         let id_counts = self.count_ids(ids);
         let sorted_ids = self.sorted_ids(id_counts);
-        Some(sorted_ids.iter().take(3).product::<u64>())
+        sorted_ids.iter().take(3).product::<u64>()
     }
 }
 
@@ -57,14 +57,12 @@ mod tests {
     #[test]
     fn solves_part_one() {
         let result = DayOneSolution.solve_part_one(require_test_input(1));
-        assert_eq!(result.is_some(), true);
-        assert_eq!(result.unwrap(), 186276);
+        assert_eq!(result, 186276);
     }
 
     #[test]
     fn solves_part_two() {
         let result = DayOneSolution.solve_part_two(require_test_input(1));
-        assert_eq!(result.is_some(), true);
-        assert_eq!(result.unwrap(), 193050);
+        assert_eq!(result, 193050);
     }
 }

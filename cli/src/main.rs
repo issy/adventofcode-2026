@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use solutions::solve_day_part;
+use solutions::{solve_day_part, DayPart};
 
 #[derive(Debug, Parser)]
 struct SolveArgs {
@@ -12,7 +12,7 @@ impl SolveArgs {
         if !(0..=12).contains(&self.day) {
             panic!("Invalid day number {}", self.day)
         }
-        if self.part != 1 && self.part != 2 {
+        if DayPart::from(self.part).is_none() {
             panic!("Invalid part number {}", self.part)
         }
     }
@@ -35,7 +35,7 @@ fn main() {
     match command {
         AocCommand::Solve(solve_args) => {
             solve_args.validate();
-            let result = solve_day_part(solve_args.day, solve_args.part);
+            let result = solve_day_part(solve_args.day, DayPart::from(solve_args.part).unwrap());
             println!("Result: {}", result.map(|a| a.to_string()).unwrap_or("No result".to_string()));
         }
     }
