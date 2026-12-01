@@ -1,5 +1,6 @@
 use crate::DaySolution;
 use std::collections::HashMap;
+use tap::Tap;
 
 pub struct DayOneSolution;
 
@@ -13,18 +14,22 @@ impl DayOneSolution {
 
     fn count_ids(&self, ids: Vec<u64>) -> HashMap<u64, u64> {
         let mut id_counts = HashMap::<u64, u64>::new();
-        ids.into_iter().for_each(|id| {
-            let count = id_counts.get(&id).unwrap_or(&0);
-            id_counts.insert(id, count + 1);
-        });
+        for id in ids {
+            *id_counts.entry(id).or_insert(0) += 1;
+        }
         id_counts
     }
 
     // Ascending order by default
     fn sorted_ids(&self, id_counts: HashMap<u64, u64>) -> Vec<u64> {
-        let mut entries = id_counts.into_iter().collect::<Vec<_>>();
-        entries.sort_by(|(_, a), (_, b)| a.cmp(b));
-        entries.into_iter().map(|(key, _)| key).collect()
+        id_counts.into_iter()
+            .collect::<Vec<_>>()
+            .tap_mut(|f| {
+                f.sort_by(|(_, a), (_, b)| a.cmp(b));
+            })
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect()
     }
 }
 

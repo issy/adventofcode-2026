@@ -12,3 +12,5 @@ edition = "2024"
 [workspace.dependencies]
 solutions = { path = "solutions" }
 utils = { path = "utils" }
+
+tap = { version = "1.0.1" }
