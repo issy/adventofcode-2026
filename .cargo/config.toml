@@ -1,2 +1,2 @@
 [alias]
-aoc = "run --manifest-path ./cli/Cargo.toml"
+aoc = "run --release --manifest-path ./cli/Cargo.toml"
