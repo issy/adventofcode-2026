@@ -5,7 +5,7 @@ use tap::Tap;
 pub struct DayOneSolution;
 
 impl DayOneSolution {
-    fn parse_lines(&self, input: String) -> Vec<u64> {
+    fn parse_lines(&self, input: &String) -> Vec<u64> {
         input
             .lines()
             .map(|line| line.parse::<u64>().unwrap())
@@ -34,14 +34,14 @@ impl DayOneSolution {
 }
 
 impl DaySolution for DayOneSolution {
-    fn solve_part_one(&self, input: String) -> u64 {
+    fn solve_part_one(&self, input: &String) -> u64 {
         let ids = self.parse_lines(input);
         let id_counts = self.count_ids(ids);
         let sorted_ids = self.sorted_ids(id_counts);
         sorted_ids.iter().rev().take(3).product::<u64>()
     }
 
-    fn solve_part_two(&self, input: String) -> u64 {
+    fn solve_part_two(&self, input: &String) -> u64 {
         let ids = self.parse_lines(input);
         let id_counts = self.count_ids(ids);
         let sorted_ids = self.sorted_ids(id_counts);
@@ -56,13 +56,13 @@ mod tests {
 
     #[test]
     fn solves_part_one() {
-        let result = DayOneSolution.solve_part_one(require_test_input(1));
+        let result = DayOneSolution.solve_part_one(&require_test_input(1));
         assert_eq!(result, 186276);
     }
 
     #[test]
     fn solves_part_two() {
-        let result = DayOneSolution.solve_part_two(require_test_input(1));
+        let result = DayOneSolution.solve_part_two(&require_test_input(1));
         assert_eq!(result, 193050);
     }
 }
