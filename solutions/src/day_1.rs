@@ -47,7 +47,7 @@ impl DaySolution for DayOneSolution {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use utils::require_test_input;
+    use utils::test_utils::require_test_input;
 
     #[test]
     fn solves_part_one() {
