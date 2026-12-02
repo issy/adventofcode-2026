@@ -127,7 +127,7 @@ impl ProgramOptimiser {
         }
         ColourAndDistance {
             colour: next,
-            distance: distance as u64
+            distance: distance as u64,
         }
     }
 

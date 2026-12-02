@@ -1,6 +1,7 @@
 use crate::DaySolution;
 use std::collections::HashMap;
 use tap::Tap;
+use utils::count_frequency;
 
 pub struct DayOneSolution;
 
@@ -10,13 +11,6 @@ impl DayOneSolution {
             .lines()
             .map(|line| line.parse::<u64>().unwrap())
             .collect::<Vec<_>>()
-    }
-
-    fn count_ids(&self, ids: Vec<u64>) -> HashMap<u64, u64> {
-        ids.into_iter().fold(HashMap::new(), |mut counts, id| {
-            *counts.entry(id).or_insert(0) += 1;
-            counts
-        })
     }
 
     // Ascending order by default
@@ -36,14 +30,14 @@ impl DayOneSolution {
 impl DaySolution for DayOneSolution {
     fn solve_part_one(&self, input: &String) -> u64 {
         let ids = self.parse_lines(input);
-        let id_counts = self.count_ids(ids);
+        let id_counts = count_frequency(ids);
         let sorted_ids = self.sorted_ids(id_counts);
         sorted_ids.iter().rev().take(3).product::<u64>()
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
         let ids = self.parse_lines(input);
-        let id_counts = self.count_ids(ids);
+        let id_counts = count_frequency(ids);
         let sorted_ids = self.sorted_ids(id_counts);
         sorted_ids.iter().take(3).product::<u64>()
     }
