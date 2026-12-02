@@ -1,7 +1,9 @@
 use crate::day_1::DayOneSolution;
+use crate::day_2::DayTwoSolution;
 use std::fs;
 
 mod day_1;
+mod day_2;
 
 pub trait DaySolution: Sized {
     fn solve_part_one(&self, input: &String) -> u64;
@@ -25,12 +27,14 @@ impl DayPart {
 
 enum Registry {
     DayOne(DayOneSolution),
+    DayTwo(DayTwoSolution),
 }
 
 impl Registry {
     fn from_day_number(day_number: u8) -> Option<Self> {
         match day_number {
             1 => Some(Registry::DayOne(DayOneSolution)),
+            2 => Some(Registry::DayTwo(DayTwoSolution)),
             _ => None,
         }
     }
@@ -40,12 +44,14 @@ impl DaySolution for Registry {
     fn solve_part_one(&self, input: &String) -> u64 {
         match self {
             Registry::DayOne(solver) => solver.solve_part_one(input),
+            Registry::DayTwo(solver) => solver.solve_part_one(input),
         }
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
         match self {
             Registry::DayOne(solver) => solver.solve_part_two(input),
+            Registry::DayTwo(solver) => solver.solve_part_two(input),
         }
     }
 }
