@@ -1,5 +1,5 @@
-use std::fmt::{Display, Formatter};
 use crate::DaySolution;
+use std::fmt::{Display, Formatter};
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 enum Colour {
@@ -86,7 +86,7 @@ impl Default for ColourAndDistance {
     fn default() -> Self {
         Self {
             colour: Colour::Red,
-            distance: 0
+            distance: 0,
         }
     }
 }
@@ -101,9 +101,12 @@ impl DayTwoSolution {
 
 impl DaySolution for DayTwoSolution {
     fn solve_part_one(&self, input: &String) -> u64 {
-        Self::parse_program(input).iter().fold(ColourAndDistance::default(), |acc, curr| {
-            acc.travel_to(curr)
-        }).distance
+        Self::parse_program(input)
+            .iter()
+            .fold(ColourAndDistance::default(), |acc, curr| {
+                acc.travel_to(curr)
+            })
+            .distance
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
@@ -137,5 +140,23 @@ mod tests {
     fn solves_part_one_example_four() {
         let result = DayTwoSolution.solve_part_one(&"vvvvvv".into());
         assert_eq!(result, 35);
+    }
+
+    #[test]
+    fn solves_part_two_example_one() {
+        let result = DayTwoSolution.solve_part_two(&"vrvbvg".into());
+        assert_eq!(result, 33);
+    }
+
+    #[test]
+    fn solves_part_two_example_two() {
+        let result = DayTwoSolution.solve_part_two(&"groovyyoyo".into());
+        assert_eq!(result, 55);
+    }
+
+    #[test]
+    fn solves_part_two_example_three() {
+        let result = DayTwoSolution.solve_part_two(&"roygbvroygbvroygbv".into());
+        assert_eq!(result, 103);
     }
 }
