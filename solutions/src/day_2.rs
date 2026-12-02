@@ -1,7 +1,10 @@
 use crate::DaySolution;
+use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
+use tap::Tap;
+use utils::count_frequency;
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 enum Colour {
     Red,
     Orange,
@@ -91,6 +94,48 @@ impl Default for ColourAndDistance {
     }
 }
 
+struct ProgramOptimiser {
+    counts: HashMap<Colour, u64>,
+}
+
+impl ProgramOptimiser {
+    fn new(program: Vec<Colour>) -> Self {
+        Self {
+            counts: count_frequency(program),
+        }
+    }
+
+    fn get_next_distance(&mut self, current_position: Colour) -> ColourAndDistance {
+        let next = Colour::route_order()
+            .tap_mut(|o| {
+                o.sort_by(|a, b| {
+                    let a_distance = current_position.distance_to(a);
+                    let b_distance = current_position.distance_to(b);
+                    a_distance.cmp(&b_distance)
+                });
+                o.reverse();
+            })
+            .into_iter()
+            .find(|o| self.counts.contains_key(o))
+            .unwrap();
+        let distance = current_position.distance_to(&next);
+        self.counts.entry(next).and_modify(|o| {
+            *o -= 1;
+        });
+        if self.counts.get(&next).is_some_and(|o| o.eq(&0)) {
+            self.counts.remove_entry(&next);
+        }
+        ColourAndDistance {
+            colour: next,
+            distance: distance as u64
+        }
+    }
+
+    fn is_finished(&self) -> bool {
+        self.counts.is_empty()
+    }
+}
+
 pub struct DayTwoSolution;
 
 impl DayTwoSolution {
@@ -110,7 +155,16 @@ impl DaySolution for DayTwoSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
-        todo!()
+        let program = Self::parse_program(input);
+        let mut optimiser = ProgramOptimiser::new(program);
+        let mut current_position = Colour::Red;
+        let mut distance = 0;
+        while !optimiser.is_finished() {
+            let next = optimiser.get_next_distance(current_position);
+            distance += next.distance;
+            current_position = next.colour;
+        }
+        distance
     }
 }
 
