@@ -28,7 +28,7 @@ impl Display for Colour {
 }
 
 impl Colour {
-    fn route_order() -> Vec<Self> {
+    fn all() -> Vec<Self> {
         vec![
             Self::Red,
             Self::Orange,
@@ -37,6 +37,27 @@ impl Colour {
             Self::Blue,
             Self::Violet,
         ]
+    }
+
+    fn position(&self) -> usize {
+        match self {
+            Colour::Red => 0,
+            Colour::Orange => 1,
+            Colour::Yellow => 2,
+            Colour::Green => 3,
+            Colour::Blue => 4,
+            Colour::Violet => 5,
+        }
+    }
+
+    fn all_in_decreasing_distance_from(&self) -> Vec<Self> {
+        Self::all().tap_mut(|o| {
+            o.sort_by(|a, b| {
+                let a_distance = self.distance_to(a);
+                let b_distance = self.distance_to(b);
+                a_distance.cmp(&b_distance).reverse()
+            })
+        })
     }
 
     fn from(value: char) -> Option<Self> {
@@ -49,10 +70,6 @@ impl Colour {
             'v' => Some(Self::Violet),
             _ => None,
         }
-    }
-
-    fn position(&self) -> usize {
-        Self::route_order().iter().position(|e| e.eq(self)).unwrap()
     }
 
     fn distance_to(&self, other: &Self) -> usize {
@@ -106,15 +123,8 @@ impl ProgramOptimiser {
     }
 
     fn get_next_distance(&mut self, current_position: Colour) -> ColourAndDistance {
-        let next = Colour::route_order()
-            .tap_mut(|o| {
-                o.sort_by(|a, b| {
-                    let a_distance = current_position.distance_to(a);
-                    let b_distance = current_position.distance_to(b);
-                    a_distance.cmp(&b_distance)
-                });
-                o.reverse();
-            })
+        let next = current_position
+            .all_in_decreasing_distance_from()
             .into_iter()
             .find(|o| self.counts.contains_key(o))
             .unwrap();
