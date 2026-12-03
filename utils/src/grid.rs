@@ -1,0 +1,83 @@
+use std::fmt::{Display, Formatter};
+
+#[derive(Debug, Eq, PartialEq)]
+pub enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+pub struct Coordinate {
+    x: usize,
+    y: usize,
+}
+
+impl Coordinate {
+    pub fn x(&self) -> usize {
+        self.x
+    }
+
+    pub fn y(&self) -> usize {
+        self.y
+    }
+}
+
+impl Display for Coordinate {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.write_str(format!("Coordinate({}, {})", self.x, self.y).as_str())
+    }
+}
+
+impl Coordinate {
+    pub fn new(x: usize, y: usize) -> Self {
+        Coordinate { x, y }
+    }
+
+    pub fn offset(&self, direction: &Direction, amount: &usize) -> Option<Self> {
+        match direction {
+            Direction::Up => Some(Self::new(self.x, self.y + amount)),
+            Direction::Down => self.y.checked_sub(*amount).map(|y| Self::new(self.x, y)),
+            Direction::Left => self.x.checked_sub(*amount).map(|x| Self::new(x, self.y)),
+            Direction::Right => Some(Self::new(self.x + amount, self.y)),
+        }
+    }
+}
+
+pub struct Grid<T: Copy> {
+    rows: Vec<Vec<T>>,
+}
+
+impl<T: Copy> Grid<T> {
+    pub fn new(rows: Vec<Vec<T>>) -> Self {
+        Self { rows }
+    }
+
+    pub fn item_at(&self, coordinate: &Coordinate) -> Option<T> {
+        self.rows
+            .get(coordinate.y)
+            .and_then(|row| row.get(coordinate.x))
+            .copied()
+    }
+
+    pub fn max_y(&self) -> usize {
+        self.rows.len() - 1
+    }
+
+    pub fn max_x(&self) -> usize {
+        self.rows.first().unwrap().len() - 1
+    }
+
+    /// Top-to-bottom, left-to-right
+    pub fn coordinates(&self) -> Vec<Coordinate> {
+        (0..=self.max_y())
+            .rev()
+            .flat_map(|y| {
+                (0..=self.max_x())
+                    .map(|x| Coordinate::new(x, y))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+}

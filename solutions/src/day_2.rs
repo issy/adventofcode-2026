@@ -179,7 +179,7 @@ impl DaySolution for DayTwoSolution {
 }
 
 #[cfg(test)]
-mod tests {
+mod day_2_tests {
     use super::*;
 
     #[test]
