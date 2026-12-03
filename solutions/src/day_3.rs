@@ -1,5 +1,5 @@
 use crate::DaySolution;
-use utils::grid::{Direction, Grid};
+use utils::grid::{CoordinateOffset, Direction, Grid};
 
 pub struct DayThreeSolution;
 
@@ -66,7 +66,48 @@ impl DaySolution for DayThreeSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
-        todo!()
+        let grid = self.create_grid(input);
+        let all_coordinates = grid.coordinates();
+        let anchors = all_coordinates
+            .iter()
+            .filter(|coordinate| grid.item_at(coordinate).unwrap_or(false))
+            .collect::<Vec<_>>();
+
+        anchors.iter().map(|anchor| {
+            let max_offset_x = grid.max_x() - anchor.x();
+            let max_offset_y = anchor.y();
+
+            (0..max_offset_x)
+                .map(|x| x + 1)
+                .flat_map(|offset_x| {
+                    (0..=max_offset_y).map(|offset_y| CoordinateOffset((Direction::Right, offset_x), (Direction::Down, offset_y))).collect::<Vec<_>>()
+                })
+                .map(|offset| {
+                    let f = (0..=max_offset_y)
+                        // Top right
+                        .filter_map(|offset_y| {
+                            let offset = CoordinateOffset(
+                                (Direction::Right, offset_x),
+                                (Direction::Down, offset_y),
+                            );
+                            anchor.apply_offset(&offset).filter(|c| grid.item_at(c).unwrap_or(false)).map(|c| (c, offset))
+                        })
+                        // Bottom right
+                        .filter_map(|(c, o)| {
+                            let offset = o.rotate();
+                            c.apply_offset(&offset).filter(|c| grid.item_at(c).unwrap_or(false)).map(|c| (c, offset))
+                        })
+                        // Bottom left
+                        .filter_map(|(c, o)| {
+                            let offset = o.rotate();
+                            c.apply_offset(&offset).filter(|c| grid.item_at(c).unwrap_or(false))
+                        })
+                        .collect::<Vec<_>>();
+                    f
+                })
+                .count()
+        })
+            .sum()
     }
 }
 

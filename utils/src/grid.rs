@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter};
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum Direction {
     Up,
     Down,
@@ -8,20 +8,33 @@ pub enum Direction {
     Right,
 }
 
+impl Direction {
+    fn rotate(&self) -> Self {
+        match self {
+            Direction::Up => Self::Right,
+            Direction::Down => Self::Left,
+            Direction::Left => Self::Up,
+            Direction::Right => Self::Down,
+        }
+    }
+}
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+pub struct CoordinateOffset(pub (Direction, usize), pub (Direction, usize));
+
+impl CoordinateOffset {
+    pub fn rotate(&self) -> Self {
+        let (a_direction, a) = self.0;
+        let (b_direction, b) = self.1;
+
+        CoordinateOffset((a_direction.rotate(), a), (b_direction.rotate(), b))
+    }
+}
+
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub struct Coordinate {
     x: usize,
     y: usize,
-}
-
-impl Coordinate {
-    pub fn x(&self) -> usize {
-        self.x
-    }
-
-    pub fn y(&self) -> usize {
-        self.y
-    }
 }
 
 impl Display for Coordinate {
@@ -33,6 +46,28 @@ impl Display for Coordinate {
 impl Coordinate {
     pub fn new(x: usize, y: usize) -> Self {
         Coordinate { x, y }
+    }
+
+    pub fn x(&self) -> usize {
+        self.x
+    }
+
+    pub fn y(&self) -> usize {
+        self.y
+    }
+
+    pub fn distance(&self, other: &Self) -> CoordinateOffset {
+        let distance_x = (self.x as isize) - (other.x as isize);
+        let offset_x = if distance_x.is_negative() { (Direction::Left, distance_x.abs() as usize) } else { (Direction::Right, distance_x as usize) };
+
+        let distance_y = (self.y as isize) - (other.y as isize);
+        let offset_y = if distance_y.is_negative() { (Direction::Down, distance_y.abs() as usize) } else { (Direction::Up, distance_y as usize) };
+
+        CoordinateOffset(offset_x, offset_y)
+    }
+
+    pub fn apply_offset(&self, offset: &CoordinateOffset) -> Option<Self> {
+        self.offset(&offset.0.0, &offset.0.1).and_then(|c| c.offset(&offset.1.0, &offset.1.1))
     }
 
     pub fn offset(&self, direction: &Direction, amount: &usize) -> Option<Self> {
