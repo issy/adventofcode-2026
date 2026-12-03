@@ -1,6 +1,5 @@
 use crate::DaySolution;
 use std::fmt::{Display, Formatter};
-use tap::Tap;
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 enum Colour {
