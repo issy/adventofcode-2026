@@ -73,26 +73,44 @@ impl DaySolution for DayThreeSolution {
             .filter(|coordinate| grid.item_at(coordinate).unwrap_or(false))
             .collect::<Vec<_>>();
 
-        anchors.iter().map(|anchor| {
-            let max_offset_x = grid.max_x() - anchor.x();
-            let max_offset_y = anchor.y();
+        anchors
+            .iter()
+            .map(|anchor| {
+                let max_offset_x = grid.max_x() - anchor.x();
+                let max_offset_y = anchor.y();
 
-            (0..max_offset_x)
-                .map(|x| x + 1)
-                .flat_map(|offset_x| {
-                    (0..=max_offset_y).map(|offset_y| CoordinateOffset((Direction::Right, offset_x), (Direction::Down, offset_y))).collect::<Vec<_>>()
-                })
-                .filter_map(|offset| anchor.apply_offset(&offset).filter(|c| grid.item_at(c).unwrap_or(false)).map(|c| (c, offset)))
-                .filter_map(|(c, o)| {
-                    let offset = o.rotate();
-                    c.apply_offset(&offset).filter(|c| grid.item_at(c).unwrap_or(false)).map(|c| (c, offset))
-                })
-                .filter_map(|(c, o)| {
-                    let offset = o.rotate();
-                    c.apply_offset(&offset).filter(|c| grid.item_at(c).unwrap_or(false)).map(|c| (c, offset))
-                })
-                .count() as u64
-        })
+                (0..max_offset_x)
+                    .map(|x| x + 1)
+                    .flat_map(|offset_x| {
+                        (0..=max_offset_y)
+                            .map(|offset_y| {
+                                CoordinateOffset(
+                                    (Direction::Right, offset_x),
+                                    (Direction::Down, offset_y),
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .filter_map(|offset| {
+                        anchor
+                            .apply_offset(&offset)
+                            .filter(|c| grid.item_at(c).unwrap_or(false))
+                            .map(|c| (c, offset))
+                    })
+                    .filter_map(|(c, o)| {
+                        let offset = o.rotate();
+                        c.apply_offset(&offset)
+                            .filter(|c| grid.item_at(c).unwrap_or(false))
+                            .map(|c| (c, offset))
+                    })
+                    .filter_map(|(c, o)| {
+                        let offset = o.rotate();
+                        c.apply_offset(&offset)
+                            .filter(|c| grid.item_at(c).unwrap_or(false))
+                            .map(|c| (c, offset))
+                    })
+                    .count() as u64
+            })
             .sum()
     }
 }

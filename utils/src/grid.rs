@@ -29,6 +29,10 @@ impl CoordinateOffset {
 
         CoordinateOffset((a_direction.rotate(), a), (b_direction.rotate(), b))
     }
+
+    pub fn is_in_direction(&self, direction: &Direction) -> bool {
+        self.0.0.eq(direction) || self.1.0.eq(direction)
+    }
 }
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
