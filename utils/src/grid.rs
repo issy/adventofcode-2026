@@ -1,6 +1,7 @@
+use std::collections::HashSet;
 use std::fmt::{Display, Formatter};
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 pub enum Direction {
     Up,
     Down,
@@ -35,10 +36,10 @@ impl CoordinateOffset {
     }
 }
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 pub struct Coordinate {
-    x: usize,
-    y: usize,
+    pub x: usize,
+    pub y: usize,
 }
 
 impl Display for Coordinate {
@@ -52,26 +53,46 @@ impl Coordinate {
         Coordinate { x, y }
     }
 
-    pub fn x(&self) -> usize {
-        self.x
-    }
-
-    pub fn y(&self) -> usize {
-        self.y
-    }
-
     pub fn distance(&self, other: &Self) -> CoordinateOffset {
         let distance_x = (self.x as isize) - (other.x as isize);
-        let offset_x = if distance_x.is_negative() { (Direction::Left, distance_x.abs() as usize) } else { (Direction::Right, distance_x as usize) };
+        let offset_x = if distance_x.is_negative() {
+            (Direction::Left, distance_x.abs() as usize)
+        } else {
+            (Direction::Right, distance_x as usize)
+        };
 
         let distance_y = (self.y as isize) - (other.y as isize);
-        let offset_y = if distance_y.is_negative() { (Direction::Down, distance_y.abs() as usize) } else { (Direction::Up, distance_y as usize) };
+        let offset_y = if distance_y.is_negative() {
+            (Direction::Down, distance_y.abs() as usize)
+        } else {
+            (Direction::Up, distance_y as usize)
+        };
 
         CoordinateOffset(offset_x, offset_y)
     }
 
+    pub fn direction_to(&self, other: &Self) -> HashSet<Direction> {
+        let mut directions = HashSet::with_capacity(2);
+        if self.x != other.x {
+            directions.insert(if self.x > other.x {
+                Direction::Left
+            } else {
+                Direction::Right
+            });
+        }
+        if self.y != other.y {
+            directions.insert(if self.y > other.y {
+                Direction::Down
+            } else {
+                Direction::Up
+            });
+        }
+        directions
+    }
+
     pub fn apply_offset(&self, offset: &CoordinateOffset) -> Option<Self> {
-        self.offset(&offset.0.0, &offset.0.1).and_then(|c| c.offset(&offset.1.0, &offset.1.1))
+        self.offset(&offset.0.0, &offset.0.1)
+            .and_then(|c| c.offset(&offset.1.0, &offset.1.1))
     }
 
     pub fn offset(&self, direction: &Direction, amount: &usize) -> Option<Self> {
@@ -86,11 +107,15 @@ impl Coordinate {
 
 pub struct Grid<T: Copy> {
     rows: Vec<Vec<T>>,
+    pub max_x: usize,
+    pub max_y: usize,
 }
 
 impl<T: Copy> Grid<T> {
     pub fn new(rows: Vec<Vec<T>>) -> Self {
-        Self { rows }
+        let max_x = rows.first().unwrap().len() - 1;
+        let max_y = rows.len() - 1;
+        Self { rows, max_x, max_y }
     }
 
     pub fn item_at(&self, coordinate: &Coordinate) -> Option<T> {
@@ -100,20 +125,12 @@ impl<T: Copy> Grid<T> {
             .copied()
     }
 
-    pub fn max_y(&self) -> usize {
-        self.rows.len() - 1
-    }
-
-    pub fn max_x(&self) -> usize {
-        self.rows.first().unwrap().len() - 1
-    }
-
     /// Top-to-bottom, left-to-right
     pub fn coordinates(&self) -> Vec<Coordinate> {
-        (0..=self.max_y())
+        (0..=self.max_y)
             .rev()
             .flat_map(|y| {
-                (0..=self.max_x())
+                (0..=self.max_x)
                     .map(|x| Coordinate::new(x, y))
                     .collect::<Vec<_>>()
             })

@@ -36,17 +36,13 @@ impl DaySolution for DayThreeSolution {
 
         anchors
             .iter()
-            .map(|anchor| {
-                let max_offset = grid.max_x() - anchor.x();
-
-                (0..max_offset)
-                    .map(|offset| offset + 1)
-                    .filter(|offset| {
-                        anchor
-                            .offset(&Direction::Right, offset)
-                            .and_then(|c| grid.item_at(&c))
-                            .unwrap_or(false)
-                    })
+            .enumerate()
+            .map(|(index, anchor)| {
+                anchors
+                    .iter()
+                    .skip(index + 1)
+                    .take_while(|c| c.y == anchor.y)
+                    .map(|c| anchor.distance(c).0.1)
                     .filter(|offset| {
                         anchor
                             .offset(&Direction::Down, offset)
@@ -76,8 +72,8 @@ impl DaySolution for DayThreeSolution {
         anchors
             .iter()
             .map(|anchor| {
-                let max_offset_x = grid.max_x() - anchor.x();
-                let max_offset_y = anchor.y();
+                let max_offset_x = grid.max_x - anchor.x;
+                let max_offset_y = anchor.y;
 
                 (0..max_offset_x)
                     .map(|x| x + 1)
