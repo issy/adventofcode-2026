@@ -72,8 +72,10 @@ impl DaySolution for DayThreeSolution {
         anchors
             .iter()
             .map(|anchor| {
-                let max_offset_x = grid.max_x - anchor.x;
-                let max_offset_y = anchor.y;
+                // Right limited by Y height
+                let max_offset_x = *[grid.max_x - anchor.x, anchor.y].iter().min().unwrap();
+                // Down limited by X size
+                let max_offset_y = *[anchor.y, anchor.x].iter().min().unwrap();
 
                 (0..max_offset_x)
                     .map(|x| x + 1)
