@@ -1,8 +1,6 @@
 use crate::DaySolution;
-use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use tap::Tap;
-use utils::count_frequency;
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 enum Colour {
@@ -28,17 +26,6 @@ impl Display for Colour {
 }
 
 impl Colour {
-    fn all() -> Vec<Self> {
-        vec![
-            Self::Red,
-            Self::Orange,
-            Self::Yellow,
-            Self::Green,
-            Self::Blue,
-            Self::Violet,
-        ]
-    }
-
     fn position(&self) -> usize {
         match self {
             Colour::Red => 0,
@@ -50,14 +37,15 @@ impl Colour {
         }
     }
 
-    fn all_in_decreasing_distance_from(&self) -> Vec<Self> {
-        Self::all().tap_mut(|o| {
-            o.sort_by(|a, b| {
-                let a_distance = self.distance_to(a);
-                let b_distance = self.distance_to(b);
-                a_distance.cmp(&b_distance).reverse()
-            })
-        })
+    fn sort_order(&self) -> usize {
+        match self {
+            Colour::Red => 5,
+            Colour::Orange => 0,
+            Colour::Yellow => 1,
+            Colour::Green => 2,
+            Colour::Blue => 3,
+            Colour::Violet => 4,
+        }
     }
 
     fn from(value: char) -> Option<Self> {
@@ -111,41 +99,6 @@ impl Default for ColourAndDistance {
     }
 }
 
-struct ProgramOptimiser {
-    counts: HashMap<Colour, u64>,
-}
-
-impl ProgramOptimiser {
-    fn new(program: Vec<Colour>) -> Self {
-        Self {
-            counts: count_frequency(program),
-        }
-    }
-
-    fn get_next_distance(&mut self, current_position: Colour) -> ColourAndDistance {
-        let next = current_position
-            .all_in_decreasing_distance_from()
-            .into_iter()
-            .find(|o| self.counts.contains_key(o))
-            .unwrap();
-        let distance = current_position.distance_to(&next);
-        self.counts.entry(next).and_modify(|o| {
-            *o -= 1;
-        });
-        if self.counts.get(&next).is_some_and(|o| o.eq(&0)) {
-            self.counts.remove_entry(&next);
-        }
-        ColourAndDistance {
-            colour: next,
-            distance: distance as u64,
-        }
-    }
-
-    fn is_finished(&self) -> bool {
-        self.counts.is_empty()
-    }
-}
-
 pub struct DayTwoSolution;
 
 impl DayTwoSolution {
@@ -165,16 +118,15 @@ impl DaySolution for DayTwoSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
-        let program = Self::parse_program(input);
-        let mut optimiser = ProgramOptimiser::new(program);
-        let mut current_position = Colour::Red;
-        let mut distance = 0;
-        while !optimiser.is_finished() {
-            let next = optimiser.get_next_distance(current_position);
-            distance += next.distance;
-            current_position = next.colour;
-        }
-        distance
+        let mut program = Self::parse_program(input);
+        program.sort_by_key(|a| a.sort_order());
+        program.reverse();
+        program
+            .iter()
+            .fold(ColourAndDistance::default(), |acc, curr| {
+                acc.travel_to(curr)
+            })
+            .distance
     }
 }
 
