@@ -2,10 +2,12 @@ use crate::day_1::DayOneSolution;
 use crate::day_2::DayTwoSolution;
 use crate::day_3::DayThreeSolution;
 use std::fs;
+use crate::day_4::DayFourSolution;
 
 mod day_1;
 mod day_2;
 mod day_3;
+mod day_4;
 
 pub trait DaySolution: Sized {
     fn solve_part_one(&self, input: &String) -> u64;
@@ -31,6 +33,7 @@ enum Registry {
     DayOne(DayOneSolution),
     DayTwo(DayTwoSolution),
     DayThree(DayThreeSolution),
+    DayFour(DayFourSolution)
 }
 
 impl Registry {
@@ -39,6 +42,7 @@ impl Registry {
             1 => Some(Registry::DayOne(DayOneSolution)),
             2 => Some(Registry::DayTwo(DayTwoSolution)),
             3 => Some(Registry::DayThree(DayThreeSolution)),
+            4 => Some(Registry::DayFour(DayFourSolution)),
             _ => None,
         }
     }
@@ -50,6 +54,7 @@ impl DaySolution for Registry {
             Registry::DayOne(solver) => solver.solve_part_one(input),
             Registry::DayTwo(solver) => solver.solve_part_one(input),
             Registry::DayThree(solver) => solver.solve_part_one(input),
+            Registry::DayFour(solver) => solver.solve_part_one(input),
         }
     }
 
@@ -58,6 +63,7 @@ impl DaySolution for Registry {
             Registry::DayOne(solver) => solver.solve_part_two(input),
             Registry::DayTwo(solver) => solver.solve_part_two(input),
             Registry::DayThree(solver) => solver.solve_part_two(input),
+            Registry::DayFour(solver) => solver.solve_part_two(input),
         }
     }
 }
