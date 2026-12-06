@@ -132,20 +132,23 @@ fn find_shortest_pattern_length_for_barcode(barcode: &Barcode) -> Result<usize, 
         return Ok(p.len());
     }
     for size in 1..=barcode.len() {
-        let current_possibilities = possibilities.clone();
-        let mut new_possibilities = Vec::new();
-        for c in &distinct_members {
-            for p in &current_possibilities {
-                let branch = p.branch(*c);
-                if size >= initial_size {
-                    if pattern_matches_barcode(barcode, p) {
-                        return Ok(branch.len());
-                    }
-                }
-                new_possibilities.push(branch);
-            }
+        let new_possibilities = possibilities
+            .iter()
+            .flat_map(|p| {
+                distinct_members
+                    .iter()
+                    .map(|c| p.branch(*c))
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>();
+        if size >= initial_size
+            && new_possibilities
+                .iter()
+                .any(|p| pattern_matches_barcode(barcode, p))
+        {
+            return Ok(size);
         }
-        possibilities.append(&mut new_possibilities);
+        possibilities = new_possibilities;
     }
     Err(())
 }
