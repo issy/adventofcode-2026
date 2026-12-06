@@ -59,6 +59,7 @@ impl DaySolution for Registry {
             Registry::DayTwo(solver) => solver.solve_part_one(input),
             Registry::DayThree(solver) => solver.solve_part_one(input),
             Registry::DayFour(solver) => solver.solve_part_one(input),
+            Registry::DayFive(solver) => solver.solve_part_one(input),
         }
     }
 
@@ -68,6 +69,7 @@ impl DaySolution for Registry {
             Registry::DayTwo(solver) => solver.solve_part_two(input),
             Registry::DayThree(solver) => solver.solve_part_two(input),
             Registry::DayFour(solver) => solver.solve_part_two(input),
+            Registry::DayFive(solver) => solver.solve_part_two(input),
         }
     }
 }
