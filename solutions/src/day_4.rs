@@ -1,6 +1,7 @@
 use crate::DaySolution;
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::fmt::{Display, Formatter};
+use std::ops::Index;
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 enum Colour {
@@ -43,11 +44,63 @@ impl Colour {
 
 type Barcode = Vec<Option<Colour>>;
 
+fn pattern_matches_barcode(barcode: &Barcode, pattern: &Vec<Colour>) -> bool {
+    let pattern_len = pattern.len();
+    for (i, c) in barcode.iter().enumerate() {
+        if let Some(c) = c {
+            let pattern_index = i % pattern_len;
+            let pattern_item = pattern.index(pattern_index);
+            if c.ne(pattern_item) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+fn find_shortest_pattern_for_barcode(barcode: &Barcode) -> Result<Vec<Colour>, ()> {
+    let distinct_members = barcode.iter().filter_map(|o| *o).collect::<HashSet<_>>();
+    let initial_size = distinct_members.len();
+    if initial_size == 0 {
+        return Ok(vec![Colour::Red]);
+    }
+    let mut possibilities = distinct_members
+        .clone()
+        .iter()
+        .map(|c| vec![c.clone()])
+        .collect::<Vec<_>>();
+    if let Some(p) = possibilities
+        .iter()
+        .find(|p| pattern_matches_barcode(barcode, p))
+    {
+        return Ok(p.clone());
+    }
+    for _ in 1..=barcode.len() {
+        let current_possibilities = possibilities.iter().clone();
+        let mut new_possibilities = Vec::new();
+        for p in current_possibilities {
+            for c in &distinct_members {
+                let mut a = p.clone();
+                a.push(*c);
+                if pattern_matches_barcode(barcode, &a) {
+                    return Ok(a);
+                }
+                new_possibilities.push(a);
+            }
+        }
+        possibilities.append(&mut new_possibilities);
+    }
+    Err(())
+}
+
 pub struct DayFourSolution;
 
 impl DayFourSolution {
     fn parse_barcode(&self, line: &str) -> Barcode {
-        line.trim_end_matches('?').chars().map(|c| Colour::parse(c).unwrap()).collect()
+        line.trim_end_matches('?')
+            .chars()
+            .map(|c| Colour::parse(c).unwrap())
+            .collect()
     }
 
     fn parse_barcodes(&self, input: &str) -> Vec<Barcode> {
@@ -60,45 +113,19 @@ impl DaySolution for DayFourSolution {
         let barcodes = self.parse_barcodes(input);
         barcodes
             .iter()
-            .for_each(|barcode| {
-                let start_index = barcode.iter().enumerate().find(|(_, o)| o.is_some()).map(|(i, _)| i).unwrap_or(0);
-                let offsets = barcode
-                    .iter()
-                    .enumerate()
-                    .fold(HashMap::new(), |mut acc, (i, c)| {
-                        if let Some(c) = c {
-                            acc.entry(*c).or_insert(Vec::new()).push(i);
-                        }
-                        acc
-                    });
-                let chunks = barcode
-                    .chunk_by(|a, b| a.is_some().eq(&b.is_some()))
-                    .collect::<Vec<_>>();
-                println!("{}", input);
-                println!(
-                    "Chunks: {}",
-                    chunks
-                        .iter()
-                        .map(|chunk| format!(
-                            "[{}]",
-                            chunk
-                                .iter()
-                                .map(|o| match o {
-                                    Some(c) => format!("{}", c),
-                                    None => "?".to_string(),
-                                })
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        ))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                );
-            });
-        0
+            .map(|barcode| {
+                let shortest_pattern = find_shortest_pattern_for_barcode(barcode).unwrap();
+                shortest_pattern.len() as u64
+            })
+            .sum()
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
-        todo!()
+        self
+            .parse_barcodes(&input.replace("\n", ""))
+            .first()
+            .map(|barcode| find_shortest_pattern_for_barcode(barcode).unwrap().len() as u64)
+            .unwrap()
     }
 }
 
@@ -123,11 +150,6 @@ mod day_4_tests {
     #[test]
     fn solves_part_one_example_three() {
         let input = "o??v???y";
-        // o??v???y
-        // o = 0
-        // v = 3
-        // y = 7
-        // 7 | 3 | 0 = 7
         let result = DayFourSolution.solve_part_one(&input.to_string());
         assert_eq!(result, 5);
     }
@@ -135,13 +157,6 @@ mod day_4_tests {
     #[test]
     fn solves_part_one_example_four() {
         let input = "??bg?v??";
-        // ??bg?v??
-        //   bg?v
-        // xvbgxvbg
-        // b = 0
-        // g = 1
-        // v = 3
-        // 3 | 1 | 0 = 3
         let result = DayFourSolution.solve_part_one(&input.to_string());
         assert_eq!(result, 4);
     }
@@ -169,6 +184,26 @@ o??v???y
 ??b?????
 ???";
         let result = DayFourSolution.solve_part_one(&input.to_string());
+        assert_eq!(result, 16);
+    }
+
+    #[test]
+    fn solves_part_two() {
+        let input = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+        let result = DayFourSolution.solve_part_two(&input.to_string());
         assert_eq!(result, 16);
     }
 }
