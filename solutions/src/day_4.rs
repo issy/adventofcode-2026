@@ -42,7 +42,43 @@ impl Colour {
     }
 }
 
-type Barcode = Vec<Option<Colour>>;
+struct Barcode {
+    vec: Vec<Option<Colour>>,
+}
+
+impl Barcode {
+    fn from(value: Vec<Option<Colour>>) -> Self {
+        Self { vec: value }
+    }
+
+    fn from_pattern(pattern: Pattern) -> Self {
+        Self::from(pattern._pattern.iter().map(|c| Some(*c)).collect())
+    }
+
+    fn parse(value: &String) -> Self {
+        Self {
+            vec: value
+                .trim_end_matches('?')
+                .chars()
+                .map(|c| Colour::parse(c).unwrap())
+                .collect(),
+        }
+    }
+
+    fn iter(&self) -> impl Iterator<Item = &Option<Colour>> {
+        self.vec.iter()
+    }
+
+    fn len(&self) -> usize {
+        self.vec.len()
+    }
+}
+
+impl FromIterator<Option<Colour>> for Barcode {
+    fn from_iter<T: IntoIterator<Item = Option<Colour>>>(iter: T) -> Self {
+        Self::from(iter.into_iter().collect::<Vec<_>>())
+    }
+}
 
 #[derive(Debug, Clone)]
 struct Pattern {
@@ -103,7 +139,7 @@ impl Pattern {
 
 fn pattern_matches_barcode(barcode: &Barcode, pattern: &Pattern) -> bool {
     for variant in pattern.offsets() {
-        for (a, b) in variant.iter().zip(barcode) {
+        for (a, b) in variant.iter().zip(barcode.iter()) {
             if let Some(b) = b {
                 if *a != b {
                     return false;
@@ -172,10 +208,11 @@ impl DaySolution for DayFourSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
-        self.parse_barcodes(&input.replace("\n", ""))
-            .first()
-            .map(|barcode| find_shortest_pattern_length_for_barcode(barcode).unwrap() as u64)
-            .unwrap()
+        todo!();
+        // self.parse_barcodes(&input.replace("\n", ""))
+        //     .first()
+        //     .map(|barcode| find_shortest_pattern_length_for_barcode(barcode).unwrap() as u64)
+        //     .unwrap()
     }
 }
 
@@ -255,5 +292,18 @@ b?g??
 ?r??v?r";
         let result = DayFourSolution.solve_part_two(&input.to_string());
         assert_eq!(result, 16);
+    }
+
+    #[test]
+    fn pattern_does_match_barcode() {
+        let barcode = Barcode::parse(&"??bg?v??".to_string());
+        assert_eq!(barcode.vec[0], None);
+        assert_eq!(barcode.vec[1], None);
+        assert_eq!(barcode.vec[2], Some(Colour::Blue));
+        assert_eq!(barcode.vec[3], Some(Colour::Green));
+        let pattern = Pattern::new(Colour::Blue)
+            .branch(Colour::Green);
+        let result = pattern_matches_barcode(&barcode, &pattern);
+        assert_eq!(result, true);
     }
 }
