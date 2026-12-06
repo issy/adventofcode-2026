@@ -75,15 +75,17 @@ fn find_shortest_pattern_for_barcode(barcode: &Barcode) -> Result<Vec<Colour>, (
     {
         return Ok(p.clone());
     }
-    for _ in 1..=barcode.len() {
-        let current_possibilities = possibilities.iter().clone();
+    for size in 1..=barcode.len() {
+        let current_possibilities = possibilities.clone();
         let mut new_possibilities = Vec::new();
-        for p in current_possibilities {
-            for c in &distinct_members {
+        for c in &distinct_members {
+            for p in &current_possibilities {
                 let mut a = p.clone();
                 a.push(*c);
-                if pattern_matches_barcode(barcode, &a) {
-                    return Ok(a);
+                if size >= initial_size {
+                    if pattern_matches_barcode(barcode, &a) {
+                        return Ok(a);
+                    }
                 }
                 new_possibilities.push(a);
             }
@@ -121,8 +123,7 @@ impl DaySolution for DayFourSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
-        self
-            .parse_barcodes(&input.replace("\n", ""))
+        self.parse_barcodes(&input.replace("\n", ""))
             .first()
             .map(|barcode| find_shortest_pattern_for_barcode(barcode).unwrap().len() as u64)
             .unwrap()
