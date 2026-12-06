@@ -117,7 +117,7 @@ fn pattern_matches_barcode(barcode: &Barcode, pattern: &Pattern) -> bool {
 fn find_shortest_pattern_length_for_barcode(barcode: &Barcode) -> Result<usize, ()> {
     let distinct_members = barcode.iter().filter_map(|o| *o).collect::<HashSet<_>>();
     let initial_size = distinct_members.len();
-    if initial_size == 0 {
+    if initial_size <= 1 {
         return Ok(1);
     }
     let mut possibilities = distinct_members
@@ -125,12 +125,6 @@ fn find_shortest_pattern_length_for_barcode(barcode: &Barcode) -> Result<usize, 
         .iter()
         .map(|c| Pattern::new(*c))
         .collect::<Vec<_>>();
-    if let Some(p) = possibilities
-        .iter()
-        .find(|p| pattern_matches_barcode(barcode, p))
-    {
-        return Ok(p.len());
-    }
     for size in 1..=barcode.len() {
         let new_possibilities = possibilities
             .iter()
