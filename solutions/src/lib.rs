@@ -3,11 +3,13 @@ use crate::day_2::DayTwoSolution;
 use crate::day_3::DayThreeSolution;
 use std::fs;
 use crate::day_4::DayFourSolution;
+use crate::day_5::DayFiveSolution;
 
 mod day_1;
 mod day_2;
 mod day_3;
 mod day_4;
+mod day_5;
 
 pub trait DaySolution: Sized {
     fn solve_part_one(&self, input: &String) -> u64;
@@ -33,7 +35,8 @@ enum Registry {
     DayOne(DayOneSolution),
     DayTwo(DayTwoSolution),
     DayThree(DayThreeSolution),
-    DayFour(DayFourSolution)
+    DayFour(DayFourSolution),
+    DayFive(DayFiveSolution),
 }
 
 impl Registry {
@@ -43,6 +46,7 @@ impl Registry {
             2 => Some(Registry::DayTwo(DayTwoSolution)),
             3 => Some(Registry::DayThree(DayThreeSolution)),
             4 => Some(Registry::DayFour(DayFourSolution)),
+            5 => Some(Registry::DayFive(DayFiveSolution)),
             _ => None,
         }
     }
