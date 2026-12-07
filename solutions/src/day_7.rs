@@ -1,13 +1,336 @@
 use crate::DaySolution;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::ops::{Div, Index};
+use utils::grid::{Coordinate, CoordinateOffset, Direction};
+
+fn halfway_point_of(a: &Coordinate, b: &Coordinate) -> Coordinate {
+    let x_pair = vec![a.x, b.x];
+    let x_max = x_pair.iter().max().unwrap();
+    let x_min = x_pair.iter().min().unwrap();
+    let x_delta = (x_max - x_min).div(2);
+    let x = x_max - x_delta;
+
+    let y_pair = vec![a.y, b.y];
+    let y_max = y_pair.iter().max().unwrap();
+    let y_min = y_pair.iter().min().unwrap();
+    let y_delta = (y_max - y_min).div(2);
+    let y = y_max - y_delta;
+
+    Coordinate::new(x, y)
+}
+
+#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+enum LocationDescription {
+    At(Coordinate),
+    RelativeTo(CoordinateOffset, String),
+    Between(String, String),
+}
+
+impl LocationDescription {
+    fn parse(value: String) -> Self {
+        if value.starts_with("at ") {
+            let digits = value
+                .trim_start_matches("at ")
+                .split(",")
+                .map(|d| d.parse::<usize>().unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(digits.len(), 2);
+            Self::At(Coordinate::new(*digits.index(0), *digits.index(1)))
+        } else if value.starts_with("between ") {
+            let labels = value
+                .trim_start_matches("between ")
+                .split(" and ")
+                .map(|l| l.to_string())
+                .collect::<Vec<_>>();
+            assert_eq!(labels.len(), 2);
+            Self::Between(labels[0].clone(), labels[1].clone())
+        } else {
+            let split = value.split(" from ").collect::<Vec<_>>();
+            assert_eq!(split.len(), 2);
+            let coordinate_offsets = split
+                .index(0)
+                .split(",")
+                .map(|d| d.parse().unwrap())
+                .collect::<Vec<isize>>();
+            assert_eq!(coordinate_offsets.len(), 2);
+            let label = split.index(1);
+            Self::RelativeTo(
+                CoordinateOffset::new(*coordinate_offsets.index(0), *coordinate_offsets.index(1)),
+                label.to_string(),
+            )
+        }
+    }
+
+    fn dependencies(&self) -> Vec<&String> {
+        match self {
+            LocationDescription::At(_) => vec![],
+            LocationDescription::RelativeTo(_, l) => vec![l],
+            LocationDescription::Between(a, b) => vec![a, b],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+struct Location {
+    name: String,
+    description: LocationDescription,
+}
+
+impl Location {
+    fn parse(value: String) -> Self {
+        let split = value.split(" is ").collect::<Vec<_>>();
+        Self {
+            name: split.get(0).unwrap().to_string(),
+            description: LocationDescription::parse(split.get(1).unwrap().to_string()),
+        }
+    }
+}
 
 pub struct DaySevenSolution;
 
-impl DaySolution for DaySevenSolution {
-    fn solve_part_one(&self, input: &String) -> u64 {
-        todo!()
+impl DaySevenSolution {
+    fn parse(&self, input: &String) -> HashMap<String, Vec<LocationDescription>> {
+        input
+            .lines()
+            .map(|line| Location::parse(line.to_string()))
+            .fold(
+                HashMap::<String, Vec<LocationDescription>>::new(),
+                |mut acc, curr| {
+                    acc.entry(curr.name)
+                        .or_insert(vec![])
+                        .push(curr.description);
+                    acc
+                },
+            )
+    }
+}
+
+impl DaySolution<Coordinate> for DaySevenSolution {
+    fn solve_part_one(&self, input: &String) -> Coordinate {
+        let locations = self.parse(input);
+        let mut known_locations: HashMap<String, Coordinate> = HashMap::new();
+
+        let mut locations_to_follow: VecDeque<_> = vec!["SHOVEL"].into();
+        while !known_locations.contains_key(&"SHOVEL".to_string()) {
+            let Some(current_location_label) = locations_to_follow.pop_front() else {
+                break;
+            };
+            let descriptions = locations.get(current_location_label).unwrap();
+
+            let dependencies = descriptions
+                .iter()
+                .flat_map(|d| d.dependencies())
+                .collect::<HashSet<_>>();
+            let needed_dependencies = dependencies
+                .iter()
+                .filter(|d| !known_locations.contains_key(&d.to_string()))
+                .collect::<HashSet<_>>();
+            if !needed_dependencies.is_empty() {
+                locations_to_follow.push_front(current_location_label);
+                for d in needed_dependencies {
+                    locations_to_follow.push_front(d);
+                }
+                continue;
+            }
+
+            for d in descriptions {
+                match d {
+                    LocationDescription::At(c) => {
+                        known_locations.insert(current_location_label.to_string(), *c);
+                    }
+                    LocationDescription::RelativeTo(offset, label) => {
+                        let ref_coordinate = known_locations[label];
+                        let actual_coordinate = ref_coordinate
+                            .apply_offset(offset)
+                            .expect("Offset produced out of bounds coordinate");
+                        known_locations
+                            .insert(current_location_label.to_string(), actual_coordinate);
+                    }
+                    LocationDescription::Between(a, b) => {
+                        let a = known_locations.get(a).unwrap();
+                        let b = known_locations.get(b).unwrap();
+                        let coordinate = halfway_point_of(a, b);
+                        known_locations.insert(current_location_label.to_string(), coordinate);
+                    }
+                }
+            }
+        }
+        *known_locations.get(&"SHOVEL".to_string()).unwrap()
     }
 
-    fn solve_part_two(&self, input: &String) -> u64 {
-        todo!()
+    fn solve_part_two(&self, input: &String) -> Coordinate {
+        let locations = self.parse(input);
+        let mut known_locations = locations
+            .iter()
+            .flat_map(|(key, values)| values.iter().map(move |value| (key, value)))
+            .filter_map(|(key, value)| {
+                match value {
+                    LocationDescription::At(c) => Some((key, *c)),
+                    _ => None,
+                }
+            })
+            .collect::<HashMap<_, _>>();
+
+        let mut locations_to_follow = locations.iter().map(|(key, _)| key).filter(|key| !known_locations.contains_key(&key.to_string())).collect::<VecDeque<_>>();
+        while !locations_to_follow.is_empty() {
+            let Some(current_location_label) = locations_to_follow.pop_front() else {
+                break;
+            };
+            let descriptions = locations.get(current_location_label).unwrap();
+
+            let dependencies = descriptions
+                .iter()
+                .flat_map(|d| d.dependencies())
+                .collect::<HashSet<_>>();
+            let needed_dependencies = dependencies
+                .iter()
+                .filter(|d| !known_locations.contains_key(&d.to_string()))
+                .collect::<HashSet<_>>();
+            if !needed_dependencies.is_empty() {
+                locations_to_follow.push_front(current_location_label);
+                for d in needed_dependencies {
+                    locations_to_follow.push_front(d);
+                }
+                continue;
+            }
+
+            for d in descriptions {
+                match d {
+                    LocationDescription::At(c) => {
+                        known_locations.insert(current_location_label.to_string(), *c);
+                    }
+                    LocationDescription::RelativeTo(offset, label) => {
+                        let ref_coordinate = known_locations[label];
+                        let actual_coordinate = ref_coordinate
+                            .apply_offset(offset)
+                            .expect("Offset produced out of bounds coordinate");
+                        known_locations
+                            .insert(current_location_label.to_string(), actual_coordinate);
+                    }
+                    LocationDescription::Between(a, b) => {
+                        let a = known_locations.get(a).unwrap();
+                        let b = known_locations.get(b).unwrap();
+                        let coordinate = halfway_point_of(a, b);
+                        known_locations.insert(current_location_label.to_string(), coordinate);
+                    }
+                }
+            }
+        }
+
+        let lookup = known_locations.iter().map(|(a, b)| (b, a)).collect::<HashMap<_, _>>();
+        let mut candidates = known_locations.iter().map(|(a, b)| (a, b)).collect::<Vec<_>>();
+        let mut radius = 1;
+        while candidates.len() > 1 {
+            candidates = candidates
+                .into_iter()
+                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Right, &radius).unwrap().offset(&Direction::Up, &radius).unwrap()).is_some())
+                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Right, &radius).unwrap().offset(&Direction::Down, &radius).unwrap()).is_some())
+                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Left, &radius).unwrap().offset(&Direction::Up, &radius).unwrap()).is_some())
+                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Left, &radius).unwrap().offset(&Direction::Down, &radius).unwrap()).is_some())
+                .collect::<Vec<_>>();
+            println!("Found {} candidates for r={}", candidates.len(), radius);
+            radius += 1;
+        }
+        *candidates.first().unwrap().1
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use utils::grid::Direction;
+
+    #[test]
+    fn can_parse_locations() {
+        assert_eq!(
+            Location::parse("A is at 10606,13707".to_string()),
+            Location {
+                name: "A".to_string(),
+                description: LocationDescription::At(Coordinate::new(10606, 13707))
+            }
+        );
+        assert_eq!(
+            Location::parse("B is +17,-161 from A".to_string()),
+            Location {
+                name: "B".to_string(),
+                description: LocationDescription::RelativeTo(
+                    CoordinateOffset((Direction::Right, 17), (Direction::Down, 161)),
+                    "A".to_string()
+                )
+            }
+        );
+        assert_eq!(
+            Location::parse("C is -91,+60 from D".to_string()),
+            Location {
+                name: "C".to_string(),
+                description: LocationDescription::RelativeTo(
+                    CoordinateOffset((Direction::Left, 91), (Direction::Up, 60)),
+                    "D".to_string()
+                )
+            }
+        );
+        assert_eq!(
+            Location::parse("E is at 10379,13888".to_string()),
+            Location {
+                name: "E".to_string(),
+                description: LocationDescription::At(Coordinate::new(10379, 13888))
+            }
+        );
+        assert_eq!(
+            Location::parse("G is +0,-0 from H".to_string()),
+            Location {
+                name: "G".to_string(),
+                description: LocationDescription::RelativeTo(
+                    CoordinateOffset((Direction::Right, 0), (Direction::Up, 0)),
+                    "H".to_string()
+                )
+            }
+        );
+        assert_eq!(
+            Location::parse("SHOVEL is between F and C".to_string()),
+            Location {
+                name: "SHOVEL".to_string(),
+                description: LocationDescription::Between("F".to_string(), "C".to_string())
+            }
+        );
+        assert_eq!(
+            Location::parse("F is at 9960,13817".to_string()),
+            Location {
+                name: "F".to_string(),
+                description: LocationDescription::At(Coordinate::new(9960, 13817))
+            }
+        );
+        assert_eq!(
+            Location::parse("D is between E and B".to_string()),
+            Location {
+                name: "D".to_string(),
+                description: LocationDescription::Between("E".to_string(), "B".to_string())
+            }
+        );
+    }
+
+    #[test]
+    fn can_find_halfway_point() {
+        assert_eq!(
+            halfway_point_of(
+                &Coordinate::new(9960, 13817),
+                &Coordinate::new(10410, 13777)
+            ),
+            Coordinate::new(10185, 13797)
+        );
+    }
+
+    #[test]
+    fn solves_part_one() {
+        let input = "A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B";
+        let result = DaySevenSolution.solve_part_one(&input.to_string());
+        assert_eq!(result, Coordinate::new(10185, 13797));
     }
 }
