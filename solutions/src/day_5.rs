@@ -118,21 +118,30 @@ impl DaySolution for DayFiveSolution {
 
     fn solve_part_two(&self, input: &String) -> u64 {
         let all_instructions = self.parse_instructions(input);
-        let mut numbers: HashSet<&u64> = HashSet::new();
+        let mut numbers: HashSet<u64> = HashSet::new();
         loop {
-            let start_count = numbers.len();
-            let new_numbers = &numbers.iter().flat_map(|n| {
-                let v = all_instructions.iter().map(|i| i.apply(n).min(9999)).collect::<HashSet<_>>();
-                v
-            })
+            let mut added = false;
+            let new_numbers = numbers
+                .iter()
+                .copied()
+                .flat_map(|n| {
+                    all_instructions
+                        .iter()
+                        .filter_map(|i| Some(i.apply(&n)).filter(|r| r <= &9999))
+                        .collect::<HashSet<_>>()
+                })
                 .collect::<HashSet<_>>();
-            numbers.extend(new_numbers);
-            let end_count = numbers.len();
-            if start_count == end_count {
+            for x in new_numbers {
+                let entry_added = numbers.insert(x);
+                if entry_added {
+                    added = true;
+                }
+            }
+            if !added {
                 break;
             }
         }
-        numbers.iter().cloned().sum()
+        numbers.into_iter().sum()
     }
 }
 
