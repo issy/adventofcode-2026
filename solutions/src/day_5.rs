@@ -121,7 +121,6 @@ impl DaySolution for DayFiveSolution {
         let mut numbers: HashSet<u64> = HashSet::new();
         numbers.insert(0);
         loop {
-            let mut added = 0;
             let new_numbers = numbers
                 .iter()
                 .flat_map(|n| {
@@ -131,13 +130,13 @@ impl DaySolution for DayFiveSolution {
                         .collect::<HashSet<_>>()
                 })
                 .collect::<HashSet<_>>();
-            for x in new_numbers {
-                let entry_added = numbers.insert(x);
-                if entry_added {
-                    added += 1;
-                }
-            }
-            if added == 0 {
+            let added = new_numbers
+                .into_iter()
+                .fold(false, |acc, curr| {
+                    let r = numbers.insert(curr);
+                    acc || r
+                });
+            if !added {
                 break;
             }
         }
