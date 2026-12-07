@@ -119,11 +119,11 @@ impl DaySolution for DayFiveSolution {
     fn solve_part_two(&self, input: &String) -> u64 {
         let all_instructions = self.parse_instructions(input);
         let mut numbers: HashSet<u64> = HashSet::new();
+        numbers.insert(0);
         loop {
-            let mut added = false;
+            let mut added = 0;
             let new_numbers = numbers
                 .iter()
-                .copied()
                 .flat_map(|n| {
                     all_instructions
                         .iter()
@@ -134,10 +134,10 @@ impl DaySolution for DayFiveSolution {
             for x in new_numbers {
                 let entry_added = numbers.insert(x);
                 if entry_added {
-                    added = true;
+                    added += 1;
                 }
             }
-            if !added {
+            if added == 0 {
                 break;
             }
         }
