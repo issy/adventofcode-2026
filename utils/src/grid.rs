@@ -18,6 +18,15 @@ impl Direction {
             Direction::Right => Self::Down,
         }
     }
+
+    fn opposite(&self) -> Self {
+        match self {
+            Direction::Up => Self::Down,
+            Direction::Down => Self::Up,
+            Direction::Left => Self::Right,
+            Direction::Right => Self::Left,
+        }
+    }
 }
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
@@ -54,6 +63,10 @@ impl CoordinateOffset {
 
     pub fn is_in_direction(&self, direction: &Direction) -> bool {
         self.0.0.eq(direction) || self.1.0.eq(direction)
+    }
+
+    pub fn invert(&self) -> Self {
+        Self((self.0.0.opposite(), self.0.1), (self.1.0.opposite(), self.1.1))
     }
 }
 
