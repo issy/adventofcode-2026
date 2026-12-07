@@ -13,9 +13,9 @@ mod day_4;
 mod day_5;
 mod day_7;
 
-pub trait DaySolution: Sized {
-    fn solve_part_one(&self, input: &String) -> u64;
-    fn solve_part_two(&self, input: &String) -> u64;
+pub trait DaySolution<T = u64> {
+    fn solve_part_one(&self, input: &String) -> T;
+    fn solve_part_two(&self, input: &String) -> T;
 }
 
 pub enum DayPart {
@@ -56,26 +56,26 @@ impl Registry {
     }
 }
 
-impl DaySolution for Registry {
-    fn solve_part_one(&self, input: &String) -> u64 {
+impl DaySolution<String> for Registry {
+    fn solve_part_one(&self, input: &String) -> String {
         match self {
-            Registry::DayOne(solver) => solver.solve_part_one(input),
-            Registry::DayTwo(solver) => solver.solve_part_one(input),
-            Registry::DayThree(solver) => solver.solve_part_one(input),
-            Registry::DayFour(solver) => solver.solve_part_one(input),
-            Registry::DayFive(solver) => solver.solve_part_one(input),
-            Registry::DaySeven(solver) => solver.solve_part_one(input),
+            Registry::DayOne(solver) => solver.solve_part_one(input).to_string(),
+            Registry::DayTwo(solver) => solver.solve_part_one(input).to_string(),
+            Registry::DayThree(solver) => solver.solve_part_one(input).to_string(),
+            Registry::DayFour(solver) => solver.solve_part_one(input).to_string(),
+            Registry::DayFive(solver) => solver.solve_part_one(input).to_string(),
+            Registry::DaySeven(solver) => solver.solve_part_one(input).to_string(),
         }
     }
 
-    fn solve_part_two(&self, input: &String) -> u64 {
+    fn solve_part_two(&self, input: &String) -> String {
         match self {
-            Registry::DayOne(solver) => solver.solve_part_two(input),
-            Registry::DayTwo(solver) => solver.solve_part_two(input),
-            Registry::DayThree(solver) => solver.solve_part_two(input),
-            Registry::DayFour(solver) => solver.solve_part_two(input),
-            Registry::DayFive(solver) => solver.solve_part_two(input),
-            Registry::DaySeven(solver) => solver.solve_part_two(input),
+            Registry::DayOne(solver) => solver.solve_part_two(input).to_string(),
+            Registry::DayTwo(solver) => solver.solve_part_two(input).to_string(),
+            Registry::DayThree(solver) => solver.solve_part_two(input).to_string(),
+            Registry::DayFour(solver) => solver.solve_part_two(input).to_string(),
+            Registry::DayFive(solver) => solver.solve_part_two(input).to_string(),
+            Registry::DaySeven(solver) => solver.solve_part_two(input).to_string(),
         }
     }
 }
@@ -88,7 +88,7 @@ fn get_solver(day_number: u8) -> Option<Registry> {
     Registry::from_day_number(day_number)
 }
 
-pub fn get_solver_for_part(day_number: u8, day_part: DayPart) -> Box<dyn Fn() -> u64> {
+pub fn get_solver_for_part(day_number: u8, day_part: DayPart) -> Box<dyn Fn() -> String> {
     let solver = get_solver(day_number).expect("Could not find solver for day");
     let input = get_input_for_day(day_number).expect("Could not find day input");
     match day_part {
