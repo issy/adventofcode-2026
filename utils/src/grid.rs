@@ -20,10 +20,31 @@ impl Direction {
     }
 }
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 pub struct CoordinateOffset(pub (Direction, usize), pub (Direction, usize));
 
 impl CoordinateOffset {
+    pub fn new(x: isize, y: isize) -> Self {
+        CoordinateOffset(
+            (
+                if x.is_negative() {
+                    Direction::Left
+                } else {
+                    Direction::Right
+                },
+                x.abs() as usize,
+            ),
+            (
+                if y.is_negative() {
+                    Direction::Down
+                } else {
+                    Direction::Up
+                },
+                y.abs() as usize,
+            ),
+        )
+    }
+
     pub fn rotate(&self) -> Self {
         let (a_direction, a) = self.0;
         let (b_direction, b) = self.1;
