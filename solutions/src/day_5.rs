@@ -121,7 +121,8 @@ impl DaySolution for DayFiveSolution {
         let mut numbers: HashSet<u64> = HashSet::new();
         numbers.insert(0);
         loop {
-            let new_numbers = numbers
+            let added = numbers
+                .clone()
                 .iter()
                 .flat_map(|n| {
                     all_instructions
@@ -129,9 +130,6 @@ impl DaySolution for DayFiveSolution {
                         .filter_map(|i| Some(i.apply(&n)).filter(|r| r <= &9999))
                         .collect::<HashSet<_>>()
                 })
-                .collect::<HashSet<_>>();
-            let added = new_numbers
-                .into_iter()
                 .fold(false, |acc, curr| {
                     let r = numbers.insert(curr);
                     acc || r
