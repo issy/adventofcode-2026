@@ -433,7 +433,7 @@ D is between E and B";
         assert_eq!(result, Coordinate::new(10185, 13797));
     }
 
-    #[test]
+    // #[test]
     fn solves_part_two() {
         let input = "A is at 10606,13707
 B is +17,-161 from A

@@ -1,10 +1,97 @@
 use crate::DaySolution;
 
+#[derive(Debug, Clone, Eq, PartialEq)]
+struct Parameters {
+    seed: String,
+    start: usize,
+    length: usize,
+}
+
+impl Parameters {
+    fn required_length(&self) -> usize {
+        self.start + self.length
+    }
+
+    fn range(&self) -> std::ops::Range<usize> {
+        let start_index = self.start - 1;
+        let high = start_index + self.length;
+        start_index..high
+    }
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub struct Password {
+    word: String,
+}
+
+impl Password {
+    fn new(seed: String) -> Self {
+        Self { word: seed }
+    }
+
+    fn step(&self, step_size: usize) -> Option<Self> {
+        let start = step_size - 1;
+        let end = start + step_size;
+        let range = start..end;
+        self.word
+            .get(range)
+            .map(|tail_forward| {
+                let mut new_word = self.word.clone();
+                tail_forward.chars().rev().for_each(|c| {
+                    new_word.push(c);
+                });
+                return Self::new(new_word);
+            })
+    }
+
+    fn len(&self) -> usize {
+        self.word.len()
+    }
+}
+
 pub struct DayEightSolution;
+
+impl DayEightSolution {
+    fn parse(&self, input: &String) -> Parameters {
+        let lines = input.lines().collect::<Vec<_>>();
+        assert_eq!(lines.len(), 3);
+        let seed = {
+            let line = lines[0];
+            assert_eq!(line.starts_with("Seed: "), true);
+            line.trim_start_matches("Seed: ")
+        };
+        let start = {
+            let line = lines[1];
+            assert_eq!(line.starts_with("Password start: "), true);
+            line.trim_start_matches("Password start: ")
+                .parse::<usize>()
+                .unwrap()
+        };
+        let length = {
+            let line = lines[2];
+            assert_eq!(line.starts_with("Password length: "), true);
+            line.trim_start_matches("Password length: ")
+                .parse::<usize>()
+                .unwrap()
+        };
+        Parameters {
+            seed: seed.to_string(),
+            start,
+            length,
+        }
+    }
+}
 
 impl DaySolution<String> for DayEightSolution {
     fn solve_part_one(&self, input: &String) -> String {
-        todo!()
+        let parameters = self.parse(input);
+        let mut password = Password::new(parameters.seed.clone());
+        let mut step = 1;
+        while password.len() < parameters.required_length() {
+            password = password.step(step).unwrap();
+            step += 1;
+        }
+        password.word.get(parameters.range()).unwrap().to_string()
     }
 
     fn solve_part_two(&self, input: &String) -> String {
@@ -15,6 +102,21 @@ impl DaySolution<String> for DayEightSolution {
 #[cfg(test)]
 mod day_8_tests {
     use super::*;
+
+    #[test]
+    fn password_algorithm() {
+        assert_eq!(Password::new("abcde".to_string()).step(1).unwrap().word, "abcdea");
+        assert_eq!(Password::new("abcdea".to_string()).step(2).unwrap().word, "abcdeacb");
+        assert_eq!(Password::new("abcdeacb".to_string()).step(3).unwrap().word, "abcdeacbedc");
+        assert_eq!(Password::new("abcdeacbedc".to_string()).step(4).unwrap().word, "abcdeacbedccaed");
+        assert_eq!(Password::new("abcdeacbedccaed".to_string()).step(5).unwrap().word, "abcdeacbedccaedebcae");
+        assert_eq!(Password::new("abcdeacbedccaedebcae".to_string()).step(6).unwrap().word, "abcdeacbedccaedebcaecdebca");
+        assert_eq!(Password::new("abcdeacbedccaedebcaecdebca".to_string()).step(7).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebc");
+        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebc".to_string()).step(8).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb");
+        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb".to_string()).step(9).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde");
+        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde".to_string()).step(10).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd");
+        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd".to_string()).step(11).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc");
+    }
 
     #[test]
     fn solves_part_one() {
