@@ -89,19 +89,16 @@ impl Location {
 pub struct DaySevenSolution;
 
 impl DaySevenSolution {
-    fn parse(&self, input: &String) -> HashMap<String, Vec<LocationDescription>> {
+    fn parse(&self, input: &String) -> HashMap<String, HashSet<LocationDescription>> {
         input
             .lines()
             .map(|line| Location::parse(line.to_string()))
-            .fold(
-                HashMap::<String, Vec<LocationDescription>>::new(),
-                |mut acc, curr| {
-                    acc.entry(curr.name)
-                        .or_insert(vec![])
-                        .push(curr.description);
-                    acc
-                },
-            )
+            .fold(HashMap::new(), |mut acc, curr| {
+                acc.entry(curr.name)
+                    .or_insert(HashSet::new())
+                    .insert(curr.description);
+                acc
+            })
     }
 }
 
@@ -159,24 +156,36 @@ impl DaySolution<Coordinate> for DaySevenSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> Coordinate {
-        let locations = self.parse(input);
+        let locations = input
+            .lines()
+            .map(|line| Location::parse(line.to_string()))
+            .collect::<Vec<_>>();
         let mut known_locations = locations
             .iter()
-            .flat_map(|(key, values)| values.iter().map(move |value| (key, value)))
-            .filter_map(|(key, value)| {
-                match value {
-                    LocationDescription::At(c) => Some((key, *c)),
-                    _ => None,
-                }
+            .filter_map(|l| match l.description {
+                LocationDescription::At(c) => Some((l.name, c)),
+                _ => None,
             })
             .collect::<HashMap<_, _>>();
 
-        let mut locations_to_follow = locations.iter().map(|(key, _)| key).filter(|key| !known_locations.contains_key(&key.to_string())).collect::<VecDeque<_>>();
+        let mut locations_to_follow = locations
+            .iter()
+            .map(|l| l.name)
+            .filter(|key| !known_locations.contains_key(&key.to_string()))
+            .collect::<VecDeque<_>>();
         while !locations_to_follow.is_empty() {
             let Some(current_location_label) = locations_to_follow.pop_front() else {
                 break;
             };
-            let descriptions = locations.get(current_location_label).unwrap();
+            let Some(descriptions) = locations.get(current_location_label) else {
+                // If we don't already have a description for this coordinate, can we infer it?
+                // X is between A, B
+                // If we have two of the three, we can infer the third
+                // X is offset from A
+                // If we have X, we can infer A
+                todo!();
+                continue;
+            };
 
             let dependencies = descriptions
                 .iter()
@@ -217,16 +226,33 @@ impl DaySolution<Coordinate> for DaySevenSolution {
             }
         }
 
-        let lookup = known_locations.iter().map(|(a, b)| (b, a)).collect::<HashMap<_, _>>();
-        let mut candidates = known_locations.iter().map(|(a, b)| (a, b)).collect::<Vec<_>>();
+        let lookup = known_locations
+            .iter()
+            .map(|(a, b)| (b, a))
+            .collect::<HashMap<_, _>>();
+        let mut candidates = known_locations
+            .iter()
+            .map(|(a, b)| (a, b))
+            .collect::<Vec<_>>();
         let mut radius = 1;
         while candidates.len() > 1 {
             candidates = candidates
                 .into_iter()
-                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Right, &radius).unwrap().offset(&Direction::Up, &radius).unwrap()).is_some())
-                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Right, &radius).unwrap().offset(&Direction::Down, &radius).unwrap()).is_some())
-                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Left, &radius).unwrap().offset(&Direction::Up, &radius).unwrap()).is_some())
-                .filter(|(a, b)| lookup.get(&b.offset(&Direction::Left, &radius).unwrap().offset(&Direction::Down, &radius).unwrap()).is_some())
+                .filter(|(_, c)| {
+                    [
+                        (Direction::Right, Direction::Up),
+                        (Direction::Right, Direction::Down),
+                        (Direction::Left, Direction::Up),
+                        (Direction::Left, Direction::Down),
+                    ]
+                    .iter()
+                    .all(|(a, b)| {
+                        c.offset(&a, &radius)
+                            .and_then(|o| o.offset(&b, &radius))
+                            .and_then(|o| lookup.get(&o))
+                            .is_some()
+                    })
+                })
                 .collect::<Vec<_>>();
             println!("Found {} candidates for r={}", candidates.len(), radius);
             radius += 1;
