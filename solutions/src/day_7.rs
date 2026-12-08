@@ -194,6 +194,8 @@ impl DaySolution<Coordinate> for DaySevenSolution {
         let mut iterations = 0;
         println!("Size: {}", location_descriptions.len());
 
+        let mut seen = HashMap::new();
+
         while !descriptions_to_follow.is_empty() {
             if counter % location_descriptions.len() == 0 {
                 iterations += 1;
@@ -211,6 +213,12 @@ impl DaySolution<Coordinate> for DaySevenSolution {
                 // We have all the information already
                 continue;
             }
+
+            let seen_count = seen.entry(location.name.to_string()).or_insert(0);
+            if seen_count.gt(&&mut 3) {
+                continue;
+            }
+            *seen_count += 1;
 
             match location.description {
                 LocationDescription::At(coordinate) => {
@@ -290,47 +298,49 @@ impl DaySolution<Coordinate> for DaySevenSolution {
             num_labels
         );
 
-        let all_locations = known_locations.values().collect::<HashSet<_>>();
-        let mut candidates = known_locations.values().collect::<Vec<_>>();
-        let mut radius = 1;
+        *known_locations.get(&"X".to_string()).unwrap()
 
-        let min_x = all_locations.iter().map(|c| c.x).min().unwrap();
-        let max_x = all_locations.iter().map(|c| c.x).max().unwrap();
-        let min_y = all_locations.iter().map(|c| c.y).min().unwrap();
-        let max_y = all_locations.iter().map(|c| c.y).max().unwrap();
-
-        while candidates.len() > 2 {
-            println!("Filtering {} candidates r={}", candidates.len(), radius);
-            candidates = candidates
-                .iter()
-                .filter(|c| {
-                    vec![
-                        CoordinateOffset::new(radius, radius),
-                        CoordinateOffset::new(radius, -radius),
-                        CoordinateOffset::new(-radius, radius),
-                        CoordinateOffset::new(-radius, -radius),
-                    ]
-                    .iter()
-                    .all(|offset| {
-                        let Some(b) = c.apply_offset(offset) else {
-                            return false;
-                        };
-                        let within_bounds =
-                            b.x >= min_x && b.x <= max_x && b.y >= min_y && b.y <= max_y;
-                        if !within_bounds {
-                            return false;
-                        }
-                        if all_locations.contains(&b) {
-                            return false;
-                        }
-                        true
-                    })
-                })
-                .map(|c| *c)
-                .collect::<Vec<&Coordinate>>();
-            radius += 1;
-        }
-        **candidates.first().unwrap()
+        // let all_locations = known_locations.values().collect::<HashSet<_>>();
+        // let mut candidates = known_locations.values().collect::<Vec<_>>();
+        // let mut radius = 1;
+        //
+        // let min_x = all_locations.iter().map(|c| c.x).min().unwrap();
+        // let max_x = all_locations.iter().map(|c| c.x).max().unwrap();
+        // let min_y = all_locations.iter().map(|c| c.y).min().unwrap();
+        // let max_y = all_locations.iter().map(|c| c.y).max().unwrap();
+        //
+        // while candidates.len() > 2 {
+        //     println!("Filtering {} candidates r={}", candidates.len(), radius);
+        //     candidates = candidates
+        //         .iter()
+        //         .filter(|c| {
+        //             vec![
+        //                 CoordinateOffset::new(radius, radius),
+        //                 CoordinateOffset::new(radius, -radius),
+        //                 CoordinateOffset::new(-radius, radius),
+        //                 CoordinateOffset::new(-radius, -radius),
+        //             ]
+        //             .iter()
+        //             .all(|offset| {
+        //                 let Some(b) = c.apply_offset(offset) else {
+        //                     return false;
+        //                 };
+        //                 let within_bounds =
+        //                     b.x >= min_x && b.x <= max_x && b.y >= min_y && b.y <= max_y;
+        //                 if !within_bounds {
+        //                     return false;
+        //                 }
+        //                 if all_locations.contains(&b) {
+        //                     return false;
+        //                 }
+        //                 true
+        //             })
+        //         })
+        //         .map(|c| *c)
+        //         .collect::<Vec<&Coordinate>>();
+        //     radius += 1;
+        // }
+        // **candidates.first().unwrap()
     }
 }
 
