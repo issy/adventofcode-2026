@@ -1,5 +1,23 @@
 use crate::DaySolution;
 
+fn calculate_length_from_steps(start_length: usize, num_steps: usize) -> usize {
+    start_length + (1..=(num_steps)).sum::<usize>()
+}
+
+fn calculate_steps_from_length(start_length: usize, desired_length: usize) -> usize {
+    let mut curr = start_length;
+    let mut step = 0;
+    while curr < desired_length {
+        step += 1;
+        curr += step;
+    }
+    step
+}
+
+fn sequence(seed: String, word: String) -> Vec<usize> {
+    word.chars().map(|c| seed.find(c).unwrap()).collect()
+}
+
 #[derive(Debug, Clone, Eq, PartialEq)]
 struct Parameters {
     seed: String,
@@ -95,11 +113,20 @@ impl DaySolution<String> for DayEightSolution {
     fn solve_part_two(&self, input: &String) -> String {
         let parameters = {
             let initial = self.parse(input);
-            Parameters { seed: initial.seed, start: initial.start + 100000000000000, length: initial.length }
+            Parameters {
+                seed: initial.seed,
+                start: initial.start + 100000000000000,
+                length: initial.length,
+            }
         };
+        let required_steps =
+            calculate_steps_from_length(parameters.seed.len(), parameters.required_length());
+
         let mut password = Password::new(parameters.seed.clone());
         let mut step = 1;
         while password.len() < parameters.required_length() {
+            let percentage = (step as f32) / (required_steps as f32);
+            println!("{}%", percentage);
             password = password.step(step).unwrap();
             step += 1;
         }
@@ -182,6 +209,32 @@ mod day_8_tests {
             .unwrap()
             .word,
             "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc"
+        );
+    }
+
+    #[test]
+    fn can_calculate_length() {
+        assert_eq!(calculate_length_from_steps(5, 1), 6);
+        assert_eq!(calculate_length_from_steps(5, 4), 15);
+    }
+
+    #[test]
+    fn can_calculate_steps() {
+        assert_eq!(calculate_steps_from_length(5, 6), 1);
+        assert_eq!(calculate_steps_from_length(5, 15), 4);
+    }
+
+    #[test]
+    fn finds_sequence() {
+        let start = "abcde";
+        let word = "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc";
+        assert_eq!(
+            sequence(start.to_string(), word.to_string()),
+            vec![
+                0, 1, 2, 3, 4, 0, 2, 1, 4, 3, 2, 2, 0, 4, 3, 4, 1, 2, 0, 4, 2, 3, 4, 1, 2, 0, 0, 2,
+                2, 3, 4, 1, 2, 3, 4, 0, 2, 2, 3, 4, 1, 1, 4, 3, 4, 0, 2, 2, 3, 4, 0, 2, 1, 4, 3, 4,
+                0, 2, 2, 3, 2, 4, 0, 2, 1, 4, 3, 4, 0, 2, 2
+            ]
         );
     }
 
