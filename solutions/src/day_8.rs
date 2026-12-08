@@ -33,15 +33,13 @@ impl Password {
         let start = step_size - 1;
         let end = start + step_size;
         let range = start..end;
-        self.word
-            .get(range)
-            .map(|tail_forward| {
-                let mut new_word = self.word.clone();
-                tail_forward.chars().rev().for_each(|c| {
-                    new_word.push(c);
-                });
-                return Self::new(new_word);
-            })
+        self.word.get(range).map(|tail_forward| {
+            let mut new_word = self.word.clone();
+            tail_forward.chars().rev().for_each(|c| {
+                new_word.push(c);
+            });
+            return Self::new(new_word);
+        })
     }
 
     fn len(&self) -> usize {
@@ -95,7 +93,17 @@ impl DaySolution<String> for DayEightSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> String {
-        todo!()
+        let parameters = {
+            let initial = self.parse(input);
+            Parameters { seed: initial.seed, start: initial.start + 100000000000000, length: initial.length }
+        };
+        let mut password = Password::new(parameters.seed.clone());
+        let mut step = 1;
+        while password.len() < parameters.required_length() {
+            password = password.step(step).unwrap();
+            step += 1;
+        }
+        password.word.get(parameters.range()).unwrap().to_string()
     }
 }
 
@@ -105,17 +113,76 @@ mod day_8_tests {
 
     #[test]
     fn password_algorithm() {
-        assert_eq!(Password::new("abcde".to_string()).step(1).unwrap().word, "abcdea");
-        assert_eq!(Password::new("abcdea".to_string()).step(2).unwrap().word, "abcdeacb");
-        assert_eq!(Password::new("abcdeacb".to_string()).step(3).unwrap().word, "abcdeacbedc");
-        assert_eq!(Password::new("abcdeacbedc".to_string()).step(4).unwrap().word, "abcdeacbedccaed");
-        assert_eq!(Password::new("abcdeacbedccaed".to_string()).step(5).unwrap().word, "abcdeacbedccaedebcae");
-        assert_eq!(Password::new("abcdeacbedccaedebcae".to_string()).step(6).unwrap().word, "abcdeacbedccaedebcaecdebca");
-        assert_eq!(Password::new("abcdeacbedccaedebcaecdebca".to_string()).step(7).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebc");
-        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebc".to_string()).step(8).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb");
-        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb".to_string()).step(9).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde");
-        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde".to_string()).step(10).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd");
-        assert_eq!(Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd".to_string()).step(11).unwrap().word, "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc");
+        assert_eq!(
+            Password::new("abcde".to_string()).step(1).unwrap().word,
+            "abcdea"
+        );
+        assert_eq!(
+            Password::new("abcdea".to_string()).step(2).unwrap().word,
+            "abcdeacb"
+        );
+        assert_eq!(
+            Password::new("abcdeacb".to_string()).step(3).unwrap().word,
+            "abcdeacbedc"
+        );
+        assert_eq!(
+            Password::new("abcdeacbedc".to_string())
+                .step(4)
+                .unwrap()
+                .word,
+            "abcdeacbedccaed"
+        );
+        assert_eq!(
+            Password::new("abcdeacbedccaed".to_string())
+                .step(5)
+                .unwrap()
+                .word,
+            "abcdeacbedccaedebcae"
+        );
+        assert_eq!(
+            Password::new("abcdeacbedccaedebcae".to_string())
+                .step(6)
+                .unwrap()
+                .word,
+            "abcdeacbedccaedebcaecdebca"
+        );
+        assert_eq!(
+            Password::new("abcdeacbedccaedebcaecdebca".to_string())
+                .step(7)
+                .unwrap()
+                .word,
+            "abcdeacbedccaedebcaecdebcaaccdebc"
+        );
+        assert_eq!(
+            Password::new("abcdeacbedccaedebcaecdebcaaccdebc".to_string())
+                .step(8)
+                .unwrap()
+                .word,
+            "abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb"
+        );
+        assert_eq!(
+            Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb".to_string())
+                .step(9)
+                .unwrap()
+                .word,
+            "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde"
+        );
+        assert_eq!(
+            Password::new("abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccde".to_string())
+                .step(10)
+                .unwrap()
+                .word,
+            "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd"
+        );
+        assert_eq!(
+            Password::new(
+                "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd".to_string()
+            )
+            .step(11)
+            .unwrap()
+            .word,
+            "abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc"
+        );
     }
 
     #[test]
