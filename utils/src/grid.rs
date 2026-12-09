@@ -1,5 +1,5 @@
-use std::collections::HashSet;
-use std::fmt::{Display, Formatter};
+use std::collections::{HashMap, HashSet};
+use std::fmt::{Debug, Display, Formatter};
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 pub enum Direction {
@@ -66,7 +66,10 @@ impl CoordinateOffset {
     }
 
     pub fn invert(&self) -> Self {
-        Self((self.0.0.opposite(), self.0.1), (self.1.0.opposite(), self.1.1))
+        Self(
+            (self.0.0.opposite(), self.0.1),
+            (self.1.0.opposite(), self.1.1),
+        )
     }
 }
 
@@ -139,6 +142,32 @@ impl Coordinate {
     }
 }
 
+pub struct GridOverrideWrapper<'a, T: Copy> {
+    grid: &'a Grid<T>,
+    overrides: HashMap<Coordinate, T>,
+}
+
+impl<'a, T: Copy> GridOverrideWrapper<'a, T> {
+    pub fn new(grid: &'a Grid<T>) -> Self {
+        Self {
+            grid,
+            overrides: HashMap::new(),
+        }
+    }
+
+    pub fn insert(&mut self, coordinate: Coordinate, value: T) {
+        self.overrides.insert(coordinate, value);
+    }
+
+    pub fn get(&self, coordinate: &Coordinate) -> Option<T> {
+        self.overrides.get(coordinate).copied().or(self.grid.item_at(coordinate))
+    }
+
+    pub fn to_new_grid(&self) -> Grid<T> {
+        self.grid.apply_overrides(&self.overrides)
+    }
+}
+
 pub struct Grid<T: Copy> {
     rows: Vec<Vec<T>>,
     pub max_x: usize,
@@ -160,14 +189,44 @@ impl<T: Copy> Grid<T> {
     }
 
     /// Top-to-bottom, left-to-right
-    pub fn coordinates(&self) -> Vec<Coordinate> {
-        (0..=self.max_y)
+    pub fn coordinates(&self) -> impl Iterator<Item = Coordinate> {
+        (0..=self.max_y).rev().flat_map(|y| {
+            (0..=self.max_x)
+                .map(|x| Coordinate::new(x, y))
+                .collect::<Vec<_>>()
+        })
+    }
+
+    pub fn items(&self) -> impl Iterator<Item = (T, Coordinate)> {
+        self.coordinates().map(|c| (self.item_at(&c).unwrap(), c))
+    }
+
+    fn apply_overrides(&self, overrides: &HashMap<Coordinate, T>) -> Self {
+        let mut rows = self.rows.clone();
+        overrides.into_iter().for_each(|(c, t)| {
+            rows[c.y][c.x] = *t;
+        });
+        Self::new(rows)
+    }
+}
+
+impl<T: Copy> Display for Grid<T>
+where
+    T: Display,
+{
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let full = self
+            .rows
+            .iter()
             .rev()
-            .flat_map(|y| {
-                (0..=self.max_x)
-                    .map(|x| Coordinate::new(x, y))
+            .map(|row| {
+                row.iter()
+                    .map(|t| format!("{}", t))
                     .collect::<Vec<_>>()
+                    .join("")
             })
-            .collect()
+            .collect::<Vec<_>>()
+            .join("\n");
+        write!(f, "{}", full)
     }
 }

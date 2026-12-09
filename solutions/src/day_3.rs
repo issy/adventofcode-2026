@@ -28,9 +28,8 @@ impl DayThreeSolution {
 impl DaySolution for DayThreeSolution {
     fn solve_part_one(&self, input: &String) -> u64 {
         let grid = self.create_grid(input);
-        let all_coordinates = grid.coordinates();
-        let anchors = all_coordinates
-            .iter()
+        let anchors = grid
+            .coordinates()
             .filter(|coordinate| grid.item_at(coordinate).unwrap_or(false))
             .collect::<Vec<_>>();
 
@@ -63,9 +62,8 @@ impl DaySolution for DayThreeSolution {
 
     fn solve_part_two(&self, input: &String) -> u64 {
         let grid = self.create_grid(input);
-        let all_coordinates = grid.coordinates();
-        let anchors = all_coordinates
-            .iter()
+        let anchors = grid
+            .coordinates()
             .filter(|coordinate| grid.item_at(coordinate).unwrap_or(false))
             .collect::<Vec<_>>();
 
