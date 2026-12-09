@@ -19,7 +19,7 @@ impl Direction {
         }
     }
 
-    fn opposite(&self) -> Self {
+    pub fn opposite(&self) -> Self {
         match self {
             Direction::Up => Self::Down,
             Direction::Down => Self::Up,
@@ -160,7 +160,10 @@ impl<'a, T: Copy> GridOverrideWrapper<'a, T> {
     }
 
     pub fn get(&self, coordinate: &Coordinate) -> Option<T> {
-        self.overrides.get(coordinate).copied().or(self.grid.item_at(coordinate))
+        self.overrides
+            .get(coordinate)
+            .copied()
+            .or(self.grid.item_at(coordinate))
     }
 
     pub fn to_new_grid(&self) -> Grid<T> {
