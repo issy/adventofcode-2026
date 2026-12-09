@@ -89,28 +89,32 @@ fn parse_grid(input: &String) -> Grid<Tile> {
 fn solve_grid(grid: Grid<Tile>) -> Grid<Tile> {
     let mut overrides = GridOverrideWrapper::new(&grid);
 
-    let mut solve_corner =
-        |coordinate: Coordinate, x_direction: Direction, y_direction: Direction, x_allowed: Tile, y_allowed: Tile, join_result: Tile| {
-            let corner = grid.item_at(&coordinate).unwrap();
-            if !matches!(corner, Tile::Damaged) {
-                return;
-            }
-            let y_neighbour = overrides
-                .get(&coordinate.offset(&y_direction, &1).unwrap())
-                .unwrap();
-            let x_neighbour = overrides
-                .get(&coordinate.offset(&x_direction, &1).unwrap())
-                .unwrap();
+    let mut solve_corner = |coordinate: Coordinate,
+                            x_direction: Direction,
+                            y_direction: Direction,
+                            x_allowed: Tile,
+                            y_allowed: Tile,
+                            join_result: Tile| {
+        let corner = grid.item_at(&coordinate).unwrap();
+        if !matches!(corner, Tile::Damaged) {
+            return;
+        }
+        let y_neighbour = overrides
+            .get(&coordinate.offset(&y_direction, &1).unwrap())
+            .unwrap();
+        let x_neighbour = overrides
+            .get(&coordinate.offset(&x_direction, &1).unwrap())
+            .unwrap();
 
-            let x_match =
-                matches!(x_neighbour, Tile::Damaged | Tile::Horizontal) || x_neighbour == x_allowed;
-            let y_match =
-                matches!(y_neighbour, Tile::Damaged | Tile::Vertical) || y_neighbour == y_allowed;
+        let x_match =
+            matches!(x_neighbour, Tile::Damaged | Tile::Horizontal) || x_neighbour == x_allowed;
+        let y_match =
+            matches!(y_neighbour, Tile::Damaged | Tile::Vertical) || y_neighbour == y_allowed;
 
-            if x_match || y_match {
-                overrides.insert(coordinate, join_result);
-            }
-        };
+        if x_match || y_match {
+            overrides.insert(coordinate, join_result);
+        }
+    };
 
     solve_corner(
         Coordinate::new(0, 0),
@@ -156,6 +160,19 @@ fn solve_grid(grid: Grid<Tile>) -> Grid<Tile> {
                 let item = overrides.get(c).unwrap();
                 item == Tile::Obstruction
             })
+            .flat_map(|segment| {
+                let mut segments: Vec<Vec<Coordinate>> = vec![];
+                let mut current_chunk = vec![];
+                for c in segment {
+                    let item = overrides.get(c).unwrap();
+                    if item == start_tile && !current_chunk.is_empty() {
+                        segments.push(current_chunk.clone());
+                        current_chunk = vec![];
+                    }
+                    current_chunk.push(*c);
+                }
+                segments
+            })
             .collect::<Vec<_>>();
         for segment in segments {
             let segment = segment.iter().to_owned().collect::<Vec<_>>();
@@ -176,9 +193,6 @@ fn solve_grid(grid: Grid<Tile>) -> Grid<Tile> {
                     .and_then(|c| overrides.get(&c))
                     .filter(|t| matches!(t, Tile::Obstruction))
                     .is_some();
-                if a_coord.x == 4 && a_coord.y == 5 {
-                    println!("Found!");
-                }
                 if start_obstructed || end_obstructed {
                     return;
                 }
@@ -215,38 +229,40 @@ fn solve_grid(grid: Grid<Tile>) -> Grid<Tile> {
         }
     };
 
-    solve_edge(
-        (0..grid.max_x)
-            .map(|x| Coordinate::new(x, grid.max_y))
-            .collect(),
-        Direction::Up,
-        Tile::TopLeftCorner,
-        Tile::Horizontal,
-        Tile::TopRightCorner,
-    );
-    solve_edge(
-        (0..grid.max_x).map(|x| Coordinate::new(x, 0)).collect(),
-        Direction::Down,
-        Tile::BottomLeftCorner,
-        Tile::Horizontal,
-        Tile::BottomRightCorner,
-    );
-    solve_edge(
-        (0..grid.max_y).map(|y| Coordinate::new(0, y)).collect(),
-        Direction::Left,
-        Tile::BottomLeftCorner,
-        Tile::Vertical,
-        Tile::TopLeftCorner,
-    );
-    solve_edge(
-        (0..grid.max_y)
-            .map(|y| Coordinate::new(grid.max_x, y))
-            .collect(),
-        Direction::Right,
-        Tile::TopRightCorner,
-        Tile::Vertical,
-        Tile::BottomRightCorner,
-    );
+    for _ in 0..4 {
+        solve_edge(
+            (0..=grid.max_x)
+                .map(|x| Coordinate::new(x, grid.max_y))
+                .collect(),
+            Direction::Up,
+            Tile::TopLeftCorner,
+            Tile::Horizontal,
+            Tile::TopRightCorner,
+        );
+        solve_edge(
+            (0..=grid.max_x).map(|x| Coordinate::new(x, 0)).collect(),
+            Direction::Down,
+            Tile::BottomLeftCorner,
+            Tile::Horizontal,
+            Tile::BottomRightCorner,
+        );
+        solve_edge(
+            (0..=grid.max_y).map(|y| Coordinate::new(0, y)).collect(),
+            Direction::Left,
+            Tile::BottomLeftCorner,
+            Tile::Vertical,
+            Tile::TopLeftCorner,
+        );
+        solve_edge(
+            (0..=grid.max_y)
+                .map(|y| Coordinate::new(grid.max_x, y))
+                .collect(),
+            Direction::Right,
+            Tile::BottomRightCorner,
+            Tile::Vertical,
+            Tile::TopRightCorner,
+        );
+    }
 
     overrides.to_new_grid()
 }
@@ -304,11 +320,11 @@ L..7..
 F.....
 L-J#LJ";
 
-        print!("Initial:\n{}\n\nNew:\n{}\n\nExpected:\n{}", input, new_grid_repr, expected);
-
-        assert_eq!(
-            new_grid_repr,
-            expected
+        print!(
+            "Initial:\n{}\n\nNew:\n{}\n\nExpected:\n{}",
+            input, new_grid_repr, expected
         );
+
+        assert_eq!(new_grid_repr, expected);
     }
 }
