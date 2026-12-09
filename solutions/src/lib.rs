@@ -6,6 +6,7 @@ use crate::day_5::DayFiveSolution;
 use crate::day_7::DaySevenSolution;
 use crate::day_8::DayEightSolution;
 use std::fs;
+use crate::day_9::DayNineSolution;
 
 mod day_1;
 mod day_2;
@@ -14,6 +15,7 @@ mod day_4;
 mod day_5;
 mod day_7;
 mod day_8;
+mod day_9;
 
 pub trait DaySolution<T = u64> {
     fn solve_part_one(&self, input: &String) -> T;
@@ -43,6 +45,7 @@ enum Registry {
     DayFive(DayFiveSolution),
     DaySeven(DaySevenSolution),
     DayEight(DayEightSolution),
+    DayNine(DayNineSolution),
 }
 
 impl Registry {
@@ -55,6 +58,7 @@ impl Registry {
             5 => Some(Registry::DayFive(DayFiveSolution)),
             7 => Some(Registry::DaySeven(DaySevenSolution)),
             8 => Some(Registry::DayEight(DayEightSolution)),
+            9 => Some(Registry::DayNine(DayNineSolution)),
             _ => None,
         }
     }
@@ -70,6 +74,7 @@ impl DaySolution<String> for Registry {
             Registry::DayFive(solver) => solver.solve_part_one(input).to_string(),
             Registry::DaySeven(solver) => solver.solve_part_one(input).to_string(),
             Registry::DayEight(solver) => solver.solve_part_one(input).to_string(),
+            Registry::DayNine(solver) => solver.solve_part_one(input).to_string(),
         }
     }
 
@@ -82,6 +87,7 @@ impl DaySolution<String> for Registry {
             Registry::DayFive(solver) => solver.solve_part_two(input).to_string(),
             Registry::DaySeven(solver) => solver.solve_part_two(input).to_string(),
             Registry::DayEight(solver) => solver.solve_part_two(input).to_string(),
+            Registry::DayNine(solver) => solver.solve_part_two(input).to_string(),
         }
     }
 }
