@@ -2,54 +2,32 @@ use crate::DaySolution;
 use std::collections::{HashMap, VecDeque};
 use utils::grid::{Coordinate, Direction, Grid};
 
-fn generate(
-    allowed_pairs: &Vec<(RobotId, &ShelterId)>,
-    remaining_robot_ids: &[RobotId],
-    remaining_shelter_ids: &[ShelterId],
-    current: &mut Vec<(RobotId, ShelterId)>,
-    results: &mut Vec<Vec<(RobotId, ShelterId)>>,
-) {
-    if remaining_robot_ids.is_empty() {
-        results.push(current.clone());
-        return;
-    }
-
-    let robot_id = remaining_robot_ids[0];
-    for &(_, shelter_id) in allowed_pairs.iter().filter(|(a, _)| *a == robot_id) {
-        if !remaining_shelter_ids.contains(shelter_id) {
-            continue;
-        }
-        current.push((robot_id, shelter_id.clone()));
-        let next_shelter_ids = remaining_shelter_ids
-            .iter()
-            .cloned()
-            .filter(|s| s != shelter_id)
-            .collect::<Vec<_>>();
-        generate(
-            allowed_pairs,
-            &remaining_robot_ids[1..],
-            &next_shelter_ids,
-            current,
-            results,
-        );
-        current.pop();
-    }
-}
-
 fn all_possible(
     robot_ids: Vec<RobotId>,
-    shelter_ids: Vec<ShelterId>,
+    shelter_ids: Vec<&ShelterId>,
     allowed_pairs: Vec<(RobotId, &ShelterId)>,
 ) -> Vec<Vec<(RobotId, ShelterId)>> {
-    let mut current = vec![];
     let mut results = vec![];
-    generate(
-        &allowed_pairs,
-        &robot_ids,
-        &shelter_ids,
-        &mut current,
-        &mut results,
-    );
+    let mut queue = VecDeque::<(Vec<(RobotId, ShelterId)>, &[RobotId], Vec<&ShelterId>)>::new();
+    queue.push_back((vec![], &robot_ids, shelter_ids));
+
+    while let Some((mut current, remaining_robot_ids, remaining_shelter_ids)) = queue.pop_front() {
+        if remaining_robot_ids.is_empty() {
+            results.push(current);
+            continue;
+        }
+        let robot_id = remaining_robot_ids[0];
+        for &(_, shelter_id) in allowed_pairs.iter().filter(|(a, _)| *a == robot_id) {
+            current.push((robot_id, shelter_id.clone()));
+            let next_shelter_ids = remaining_shelter_ids
+                .iter()
+                .copied()
+                .filter(|s| s != &shelter_id)
+                .collect::<Vec<_>>();
+            queue.push_back((current.clone(), &remaining_robot_ids[1..], next_shelter_ids));
+            current.pop();
+        }
+    }
     results
 }
 
@@ -140,14 +118,14 @@ impl Region {
         Self {
             grid,
             robot_locations: robot_locations
-                .into_iter()
+                .iter()
                 .enumerate()
-                .map(|(id, coordinate)| (RobotId(id), coordinate))
+                .map(|(id, coordinate)| (RobotId(id), *coordinate))
                 .collect(),
             shelter_locations: shelter_locations
-                .into_iter()
+                .iter()
                 .enumerate()
-                .map(|(id, coordinate)| (ShelterId(id), coordinate))
+                .map(|(id, coordinate)| (ShelterId(id), *coordinate))
                 .collect(),
         }
     }
@@ -156,8 +134,8 @@ impl Region {
         self.robot_locations.keys().copied()
     }
 
-    fn shelter_ids(&self) -> impl Iterator<Item = ShelterId> {
-        self.shelter_locations.keys().copied()
+    fn shelter_ids(&self) -> impl Iterator<Item = &ShelterId> {
+        self.shelter_locations.keys()
     }
 
     fn find_shelter_id_for(&self, coordinate: &Coordinate) -> Option<&ShelterId> {
@@ -172,19 +150,18 @@ impl Region {
         let start = self.robot_locations.get(&robot_id).unwrap();
         let mut paths = Vec::new();
         let mut paths_to_follow = VecDeque::from([WalkedPath::new(*start)]);
-        while !paths_to_follow.is_empty() {
-            let path = paths_to_follow.pop_front().unwrap();
+        while let Some(path) = paths_to_follow.pop_front() {
             let position = path.last();
             let possible_coordinates = Direction::all()
                 .filter_map(|d| position.offset(&d, &1))
                 .collect::<Vec<_>>();
             for (tile, coordinate) in possible_coordinates
-                .into_iter()
+                .iter()
                 .filter(|c| !path.has_seen(c))
                 .map(|c| (self.grid.item_at(&c).unwrap(), c))
                 .filter(|(item, _)| !matches!(item, Tile::Crystal))
             {
-                let new_path = path.branch(coordinate);
+                let new_path = path.branch(*coordinate);
                 if matches!(tile, Tile::Shelter) {
                     let shelter_id = self.find_shelter_id_for(&coordinate).unwrap();
                     paths.push((shelter_id, new_path.len() - 1));
@@ -213,62 +190,50 @@ impl Region {
             .robot_ids()
             .map(|robot_id| (robot_id, self.find_shelter_paths(robot_id)))
             .collect::<HashMap<RobotId, HashMap<&ShelterId, Cost>>>();
-        let mut robot_id_to_shelter_costs_working: HashMap<RobotShelterKey, Cost> = HashMap::new();
-        robot_id_shelter_costs
+
+        let robot_id_to_shelter_costs = robot_id_shelter_costs
             .iter()
-            .for_each(|(robot_id, shelter_costs)| {
-                shelter_costs.iter().for_each(|(shelter_id, cost)| {
-                    robot_id_to_shelter_costs_working
-                        .insert(RobotShelterKey(*robot_id, **shelter_id), *cost);
-                })
-            });
-        let robot_id_to_shelter_costs = robot_id_to_shelter_costs_working.clone();
+            .to_owned()
+            .flat_map(|(robot_id, shelter_costs)| {
+                shelter_costs
+                    .iter()
+                    .map(move |(shelter_id, cost)| (RobotShelterKey(*robot_id, **shelter_id), cost))
+            })
+            .collect::<HashMap<_, _>>();
 
         let allowed_pairs = robot_id_shelter_costs
             .iter()
             .flat_map(|(robot_id, shelter_costs)| {
                 shelter_costs
                     .keys()
-                    .map(|shelter_id| (robot_id.clone(), shelter_id.clone()))
+                    .map(|shelter_id| (robot_id.clone(), *shelter_id))
                     .collect::<Vec<_>>()
             })
             .collect::<Vec<_>>();
 
-        let all_possible_permutations = all_possible(
+        all_possible(
             self.robot_ids().collect(),
             self.shelter_ids().collect(),
             allowed_pairs,
-        );
-
-        let all_permutations_checking_links = all_possible_permutations
-            .iter()
-            .cloned()
-            .filter(|permutation| {
-                permutation.iter().all(|(robot_id, shelter_id)| {
-                    robot_id_to_shelter_costs.contains_key(&RobotShelterKey(*robot_id, *shelter_id))
+        )
+        .iter()
+        .filter(|variant| {
+            variant.iter().all(|(robot_id, shelter_id)| {
+                robot_id_to_shelter_costs.contains_key(&RobotShelterKey(*robot_id, *shelter_id))
+            })
+        })
+        .map(|variant| {
+            variant
+                .iter()
+                .map(|(robot_id, shelter_id)| {
+                    robot_id_to_shelter_costs
+                        .get(&RobotShelterKey(*robot_id, *shelter_id))
+                        .unwrap() as &usize
                 })
-            })
-            .collect::<Vec<_>>();
-
-        let costs = all_permutations_checking_links
-            .iter()
-            .filter(|variant| {
-                variant.iter().all(|(robot_id, shelter_id)| {
-                    robot_id_to_shelter_costs.contains_key(&RobotShelterKey(*robot_id, *shelter_id))
-                })
-            })
-            .map(|variant| {
-                variant
-                    .iter()
-                    .map(|(robot_id, shelter_id)| {
-                        robot_id_to_shelter_costs
-                            .get(&RobotShelterKey(*robot_id, *shelter_id))
-                            .unwrap() as &usize
-                    })
-                    .sum()
-            })
-            .collect::<Vec<_>>();
-        costs.into_iter().min().unwrap()
+                .sum()
+        })
+        .min()
+        .unwrap()
     }
 }
 

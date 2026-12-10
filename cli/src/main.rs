@@ -1,7 +1,8 @@
 use clap::{Parser, Subcommand};
 use solutions::{DayPart, get_solver_for_part};
 use std::hint::black_box;
-use std::time::Instant;
+use std::ops::Add;
+use std::time::{Duration, Instant};
 
 fn validate_day_part_args(day_number: u8, part_number: u8) {
     if !(0..=12).contains(&day_number) {
@@ -66,15 +67,25 @@ fn main() {
                 benchmark_args.day,
                 DayPart::from(benchmark_args.part).unwrap(),
             );
-            let start = Instant::now();
 
+            let mut times = vec![];
             for _ in 0..benchmark_args.iterations {
+                let start = Instant::now();
                 black_box(solver());
+                let elapsed = start.elapsed();
+                times.push(elapsed);
             }
-            let elapsed = start.elapsed();
+
+            let min = times.iter().min().unwrap();
+            let max = times.iter().max().unwrap();
+            let elapsed = times.iter().fold(Duration::default(), |acc, curr| {
+                acc.add(*curr)
+            });
             let average_time_per_iteration = elapsed / benchmark_args.iterations as u32;
 
             println!("Iterations: {}", benchmark_args.iterations);
+            println!("Min:        {:?}", min);
+            println!("Max:        {:?}", max);
             println!("Average:    {:?}", average_time_per_iteration);
             println!("Total:      {:?}", elapsed);
         }
