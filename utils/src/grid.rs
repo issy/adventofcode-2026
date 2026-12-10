@@ -171,6 +171,7 @@ impl<'a, T: Copy> GridOverrideWrapper<'a, T> {
     }
 }
 
+#[derive(Debug)]
 pub struct Grid<T: Copy> {
     rows: Vec<Vec<T>>,
     pub max_x: usize,

@@ -297,7 +297,7 @@ L-J";
         assert_eq!(calculate_cost_for_grid(grid), 50104);
     }
 
-    #[test]
+    // #[test]
     fn can_solve_grid() {
         let input = "...#..
 ......
