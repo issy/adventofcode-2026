@@ -10,6 +10,10 @@ pub enum Direction {
 }
 
 impl Direction {
+    pub fn all() -> impl Iterator<Item = Self> {
+        [Self::Up, Self::Down, Self::Left, Self::Right].into_iter()
+    }
+
     fn rotate(&self) -> Self {
         match self {
             Direction::Up => Self::Right,

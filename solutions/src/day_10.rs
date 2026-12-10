@@ -1,7 +1,57 @@
 use crate::DaySolution;
-use std::collections::{HashMap, HashSet, VecDeque};
-use tap::Tap;
+use std::collections::{HashMap, VecDeque};
 use utils::grid::{Coordinate, Direction, Grid};
+
+fn generate(
+    allowed_pairs: &Vec<(RobotId, &ShelterId)>,
+    remaining_robot_ids: &[RobotId],
+    remaining_shelter_ids: &[ShelterId],
+    current: &mut Vec<(RobotId, ShelterId)>,
+    results: &mut Vec<Vec<(RobotId, ShelterId)>>,
+) {
+    if remaining_robot_ids.is_empty() {
+        results.push(current.clone());
+        return;
+    }
+
+    let robot_id = remaining_robot_ids[0];
+    for &(_, shelter_id) in allowed_pairs.iter().filter(|(a, _)| *a == robot_id) {
+        if !remaining_shelter_ids.contains(shelter_id) {
+            continue;
+        }
+        current.push((robot_id, shelter_id.clone()));
+        let next_shelter_ids = remaining_shelter_ids
+            .iter()
+            .cloned()
+            .filter(|s| s != shelter_id)
+            .collect::<Vec<_>>();
+        generate(
+            allowed_pairs,
+            &remaining_robot_ids[1..],
+            &next_shelter_ids,
+            current,
+            results,
+        );
+        current.pop();
+    }
+}
+
+fn all_possible(
+    robot_ids: Vec<RobotId>,
+    shelter_ids: Vec<ShelterId>,
+    allowed_pairs: Vec<(RobotId, &ShelterId)>,
+) -> Vec<Vec<(RobotId, ShelterId)>> {
+    let mut current = vec![];
+    let mut results = vec![];
+    generate(
+        &allowed_pairs,
+        &robot_ids,
+        &shelter_ids,
+        &mut current,
+        &mut results,
+    );
+    results
+}
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 enum Tile {
@@ -45,15 +95,6 @@ impl WalkedPath {
         Self::from(seen_coordinates)
     }
 
-    fn push(&mut self, coordinate: Coordinate) -> Result<(), ()> {
-        if self.has_seen(&coordinate) {
-            self.seen_coordinates.push(coordinate);
-            return Ok(());
-        }
-        // Already seen coordinate
-        return Err(());
-    }
-
     fn has_seen(&self, coordinate: &Coordinate) -> bool {
         self.seen_coordinates.contains(coordinate)
     }
@@ -67,15 +108,22 @@ impl WalkedPath {
     }
 }
 
-type RobotId = usize;
-type ShelterId = usize;
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+struct RobotId(usize);
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+struct ShelterId(usize);
+
 type Cost = usize;
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+struct RobotShelterKey(RobotId, ShelterId);
 
 #[derive(Debug)]
 struct Region {
     grid: Grid<Tile>,
-    robot_locations: Vec<Coordinate>,
-    shelter_locations: Vec<Coordinate>,
+    robot_locations: HashMap<RobotId, Coordinate>,
+    shelter_locations: HashMap<ShelterId, Coordinate>,
 }
 
 impl Region {
@@ -91,46 +139,50 @@ impl Region {
         }
         Self {
             grid,
-            robot_locations,
-            shelter_locations,
+            robot_locations: robot_locations
+                .into_iter()
+                .enumerate()
+                .map(|(id, coordinate)| (RobotId(id), coordinate))
+                .collect(),
+            shelter_locations: shelter_locations
+                .into_iter()
+                .enumerate()
+                .map(|(id, coordinate)| (ShelterId(id), coordinate))
+                .collect(),
         }
     }
 
     fn robot_ids(&self) -> impl Iterator<Item = RobotId> {
-        self.robot_locations.iter().enumerate().map(|(id, _)| id)
+        self.robot_locations.keys().copied()
     }
 
     fn shelter_ids(&self) -> impl Iterator<Item = ShelterId> {
-        self.shelter_locations.iter().enumerate().map(|(id, _)| id)
+        self.shelter_locations.keys().copied()
     }
 
-    fn find_shelter_id_for(&self, coordinate: &Coordinate) -> Option<ShelterId> {
+    fn find_shelter_id_for(&self, coordinate: &Coordinate) -> Option<&ShelterId> {
         self.shelter_locations
             .iter()
-            .enumerate()
             .find(|(_, c)| c.eq(&coordinate))
             .map(|(index, _)| index)
     }
 
     /// Find all available paths to shelters for a given robot ID
-    fn find_shelter_paths(&self, robot_id: RobotId) -> HashMap<ShelterId, Cost> {
-        let start = self.robot_locations[robot_id];
+    fn find_shelter_paths(&self, robot_id: RobotId) -> HashMap<&ShelterId, Cost> {
+        let start = self.robot_locations.get(&robot_id).unwrap();
         let mut paths = Vec::new();
-        let mut paths_to_follow = VecDeque::from([WalkedPath::new(start)]);
+        let mut paths_to_follow = VecDeque::from([WalkedPath::new(*start)]);
         while !paths_to_follow.is_empty() {
             let path = paths_to_follow.pop_front().unwrap();
             let position = path.last();
-            for (tile, coordinate) in [
-                position.offset(&Direction::Left, &1),
-                position.offset(&Direction::Right, &1),
-                position.offset(&Direction::Up, &1),
-                position.offset(&Direction::Down, &1),
-            ]
-            .into_iter()
-            .filter_map(|o| o)
-            .filter(|c| !path.has_seen(c))
-            .map(|c| (self.grid.item_at(&c).unwrap(), c))
-            .filter(|(item, c)| !matches!(item, Tile::Crystal))
+            let possible_coordinates = Direction::all()
+                .filter_map(|d| position.offset(&d, &1))
+                .collect::<Vec<_>>();
+            for (tile, coordinate) in possible_coordinates
+                .into_iter()
+                .filter(|c| !path.has_seen(c))
+                .map(|c| (self.grid.item_at(&c).unwrap(), c))
+                .filter(|(item, _)| !matches!(item, Tile::Crystal))
             {
                 let new_path = path.branch(coordinate);
                 if matches!(tile, Tile::Shelter) {
@@ -157,25 +209,52 @@ impl Region {
 
     fn find_lowest_cost(&self) -> usize {
         // (robot_id, shelter_id): cost
-        let robot_id_to_shelter_costs = self
+        let robot_id_shelter_costs = self
             .robot_ids()
-            .flat_map(|robot_id| {
-                self.find_shelter_paths(robot_id)
-                    .into_iter()
-                    .map(move |(shelter_id, cost)| ((robot_id, shelter_id), cost))
-            })
-            .collect::<HashMap<_, _>>();
-        self.robot_ids()
-            .map(|robot_id| {
-                self.shelter_ids()
-                    .map(move |shelter_id| (robot_id, shelter_id))
+            .map(|robot_id| (robot_id, self.find_shelter_paths(robot_id)))
+            .collect::<HashMap<RobotId, HashMap<&ShelterId, Cost>>>();
+        let mut robot_id_to_shelter_costs_working: HashMap<RobotShelterKey, Cost> = HashMap::new();
+        robot_id_shelter_costs
+            .iter()
+            .for_each(|(robot_id, shelter_costs)| {
+                shelter_costs.iter().for_each(|(shelter_id, cost)| {
+                    robot_id_to_shelter_costs_working
+                        .insert(RobotShelterKey(*robot_id, **shelter_id), *cost);
+                })
+            });
+        let robot_id_to_shelter_costs = robot_id_to_shelter_costs_working.clone();
+
+        let allowed_pairs = robot_id_shelter_costs
+            .iter()
+            .flat_map(|(robot_id, shelter_costs)| {
+                shelter_costs
+                    .keys()
+                    .map(|shelter_id| (robot_id.clone(), shelter_id.clone()))
                     .collect::<Vec<_>>()
             })
+            .collect::<Vec<_>>();
+
+        let all_possible_permutations = all_possible(
+            self.robot_ids().collect(),
+            self.shelter_ids().collect(),
+            allowed_pairs,
+        );
+
+        let all_permutations_checking_links = all_possible_permutations
+            .iter()
+            .cloned()
+            .filter(|permutation| {
+                permutation.iter().all(|(robot_id, shelter_id)| {
+                    robot_id_to_shelter_costs.contains_key(&RobotShelterKey(*robot_id, *shelter_id))
+                })
+            })
+            .collect::<Vec<_>>();
+
+        let costs = all_permutations_checking_links
+            .iter()
             .filter(|variant| {
                 variant.iter().all(|(robot_id, shelter_id)| {
-                    robot_id_to_shelter_costs
-                        .get(&(*robot_id, *shelter_id))
-                        .is_some()
+                    robot_id_to_shelter_costs.contains_key(&RobotShelterKey(*robot_id, *shelter_id))
                 })
             })
             .map(|variant| {
@@ -183,13 +262,13 @@ impl Region {
                     .iter()
                     .map(|(robot_id, shelter_id)| {
                         robot_id_to_shelter_costs
-                            .get(&(*robot_id, *shelter_id))
+                            .get(&RobotShelterKey(*robot_id, *shelter_id))
                             .unwrap() as &usize
                     })
                     .sum()
             })
-            .min()
-            .unwrap()
+            .collect::<Vec<_>>();
+        costs.into_iter().min().unwrap()
     }
 }
 
@@ -226,9 +305,9 @@ impl DaySolution for DayTenSolution {
 
 #[cfg(test)]
 mod day_10_tests {
-    use utils::test::require_test_input;
-    use crate::day_10::DayTenSolution;
     use crate::DaySolution;
+    use crate::day_10::DayTenSolution;
+    use utils::test::require_test_input;
 
     #[test]
     fn solves_part_one() {
