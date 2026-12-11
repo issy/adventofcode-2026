@@ -8,6 +8,7 @@ use crate::day_8::DayEightSolution;
 use crate::day_9::DayNineSolution;
 use crate::day_10::DayTenSolution;
 use std::fs;
+use utils::test::require_test_input;
 
 mod day_1;
 mod day_10;
@@ -106,9 +107,17 @@ fn get_solver(day_number: u8) -> Option<Registry> {
     Registry::from_day_number(day_number)
 }
 
-pub fn get_solver_for_part(day_number: u8, day_part: DayPart) -> Box<dyn Fn() -> String> {
+pub fn get_solver_for_part(
+    day_number: u8,
+    day_part: DayPart,
+    use_test_input: bool,
+) -> Box<dyn Fn() -> String> {
     let solver = get_solver(day_number).expect("Could not find solver for day");
-    let input = get_input_for_day(day_number).expect("Could not find day input");
+    let input = if use_test_input {
+        require_test_input(day_number)
+    } else {
+        get_input_for_day(day_number).expect("Could not find day input")
+    };
     match day_part {
         DayPart::One => Box::new(move || solver.solve_part_one(&input)),
         DayPart::Two => Box::new(move || solver.solve_part_two(&input)),

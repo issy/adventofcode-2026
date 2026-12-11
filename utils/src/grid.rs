@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Debug, Display, Formatter};
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub enum Direction {
     Up,
     Down,
@@ -175,7 +175,7 @@ impl<'a, T: Copy> GridOverrideWrapper<'a, T> {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Grid<T: Copy> {
     rows: Vec<Vec<T>>,
     pub max_x: usize,

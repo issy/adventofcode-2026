@@ -1,6 +1,6 @@
 use crate::DaySolution;
-use std::collections::{HashMap, VecDeque};
-use utils::grid::{Coordinate, Direction, Grid};
+use std::collections::{HashMap, HashSet, VecDeque};
+use utils::grid::{Coordinate, Direction, Grid, GridOverrideWrapper};
 
 fn all_possible(
     robot_ids: Vec<RobotId>,
@@ -86,7 +86,117 @@ impl WalkedPath {
     }
 }
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone)]
+struct RobotMoveInstructions {
+    items: Vec<HashMap<RobotId, Coordinate>>,
+}
+
+impl RobotMoveInstructions {
+    fn new(starting_point: HashMap<RobotId, Coordinate>) -> Self {
+        Self {
+            items: vec![starting_point],
+        }
+    }
+
+    // Returns true if it's a valid push
+    fn push(&mut self, item: HashMap<RobotId, Coordinate>) -> bool {
+        for i in self.items.iter() {
+            let mut all_match = false;
+            for (key, value) in i.iter() {
+                if item.get(key).filter(|&v| v.eq(value)).is_none() {
+                    all_match = false;
+                    break;
+                }
+            }
+            if all_match {
+                return false
+            }
+        }
+        self.items.push(item);
+        true
+    }
+
+    fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    fn current(&self) -> &HashMap<RobotId, Coordinate> {
+        self.items.last().unwrap()
+    }
+
+    fn start(&self) -> &HashMap<RobotId, Coordinate> {
+        self.items.first().unwrap()
+    }
+}
+
+#[derive(Debug, Clone)]
+struct RobotMover {
+    grid: Grid<Tile>,
+    instructions: RobotMoveInstructions,
+}
+
+impl RobotMover {
+    fn new(grid: Grid<Tile>) -> Self {
+        let robot_locations = grid
+            .items()
+            .enumerate()
+            .filter(|(_, (item, coordinate))| matches!(item, Tile::Robot))
+            .map(|(index, (_, coordinate))| (RobotId(index), coordinate))
+            .collect::<HashMap<_, _>>();
+        let mut override_wrapper = GridOverrideWrapper::new(&grid);
+        robot_locations
+            .values()
+            .for_each(|coordinate| override_wrapper.insert(*coordinate, Tile::Path));
+        Self {
+            grid: override_wrapper.to_new_grid(),
+            instructions: RobotMoveInstructions::new(robot_locations),
+        }
+    }
+
+    fn generate_all_moves(&self) -> Vec<Self> {
+        Direction::all()
+            .filter_map(|direction| {
+                let new_locations = self
+                    .instructions
+                    .current()
+                    .iter()
+                    .map(|(&robot_id, &coordinate)| {
+                        let neighbour_coordinate = coordinate.offset(&direction, &1).unwrap();
+                        let neighbour_item = self.grid.item_at(&neighbour_coordinate).unwrap();
+                        if !matches!(neighbour_item, Tile::Crystal) {
+                            (robot_id, neighbour_coordinate)
+                        } else {
+                            (robot_id, coordinate)
+                        }
+                    })
+                    .collect::<HashMap<_, _>>();
+                if new_locations.len() != new_locations.values().collect::<HashSet<_>>().len() {
+                    return None;
+                }
+                let mut new_instructions = self.instructions.clone();
+                let valid_push = new_instructions.push(new_locations.clone());
+                if !valid_push {
+                    return None;
+                }
+                println!("Instructions len: {}", new_instructions.len());
+                Some(Self {
+                    grid: self.grid.clone(),
+                    instructions: new_instructions,
+                })
+            })
+            .collect::<Vec<_>>()
+    }
+
+    fn settled(&self) -> bool {
+        self.instructions
+            .current()
+            .iter()
+            .all(|(_, c)| matches!(self.grid.item_at(c).unwrap(), Tile::Shelter))
+            && self.instructions.len() > 1
+    }
+}
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
 struct RobotId(usize);
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
@@ -235,6 +345,22 @@ impl Region {
         .min()
         .unwrap()
     }
+
+    fn find_shortest_path_for_all(&self) -> usize {
+        let mut paths: Vec<usize> = vec![];
+        let mut queue = VecDeque::from([RobotMover::new(self.grid.clone())]);
+        while let Some(mover) = queue.pop_front() {
+            let all_possible_moves = mover.generate_all_moves();
+            if all_possible_moves.is_empty() {
+                continue;
+            }
+            println!("Pushing {} moves", all_possible_moves.len());
+            for mov in all_possible_moves {
+                queue.push_back(mov);
+            }
+        }
+        *paths.iter().min().unwrap()
+    }
 }
 
 fn parse_region(input: &str) -> Region {
@@ -264,7 +390,10 @@ impl DaySolution for DayTenSolution {
     }
 
     fn solve_part_two(&self, input: &String) -> u64 {
-        todo!()
+        parse_regions(input)
+            .into_iter()
+            .map(|r| r.find_shortest_path_for_all() as u64)
+            .product()
     }
 }
 
@@ -279,5 +408,21 @@ mod day_10_tests {
         let input = require_test_input(10);
         let result = DayTenSolution.solve_part_one(&input.to_string());
         assert_eq!(result, 48384);
+    }
+
+    #[test]
+    fn solves_part_two_region_one() {
+        let input = require_test_input(10);
+        let whole_input = input.split("\n\n").collect::<Vec<_>>();
+        let first_region = whole_input.first().unwrap();
+        let result = DayTenSolution.solve_part_two(&first_region.to_string());
+        assert_eq!(result, 21);
+    }
+
+    // #[test]
+    fn solves_part_two() {
+        let input = require_test_input(10);
+        let result = DayTenSolution.solve_part_two(&input);
+        assert_eq!(result, 11424);
     }
 }

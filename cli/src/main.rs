@@ -17,6 +17,7 @@ fn validate_day_part_args(day_number: u8, part_number: u8) {
 struct SolveArgs {
     day: u8,
     part: u8,
+    test: Option<bool>,
 }
 
 impl SolveArgs {
@@ -57,7 +58,7 @@ fn main() {
     match command {
         AocCommand::Solve(solve_args) => {
             solve_args.validate();
-            let solver = get_solver_for_part(solve_args.day, DayPart::from(solve_args.part).unwrap());
+            let solver = get_solver_for_part(solve_args.day, DayPart::from(solve_args.part).unwrap(), solve_args.test.unwrap_or(false));
             let result = solver();
             println!("Result: {}", result);
         }
@@ -66,6 +67,7 @@ fn main() {
             let solver = get_solver_for_part(
                 benchmark_args.day,
                 DayPart::from(benchmark_args.part).unwrap(),
+                false
             );
 
             let mut times = vec![];
