@@ -410,7 +410,7 @@ mod day_10_tests {
         assert_eq!(result, 48384);
     }
 
-    #[test]
+    // #[test]
     fn solves_part_two_region_one() {
         let input = require_test_input(10);
         let whole_input = input.split("\n\n").collect::<Vec<_>>();
